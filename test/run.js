@@ -112,7 +112,7 @@ check('map: one S and two F', D.MAP_RAW.join('').split('S').length - 1 === 1 && 
 check('map: cracked rock at castle door', mapChar(20, 6) === '%');
 check('map: gap on the bridge', mapChar(33, 20) === '_' && mapChar(34, 20) === '_');
 check('chests: 6, on walkable tiles', D.CHESTS.length === 6 && D.CHESTS.every((c) => mapChar(c.x, c.y) === '.'));
-check('extra enemies on walkable tiles', D.EXTRA_ENEMIES.every((e) => mapChar(e.x, e.y) === '.'));
+check('extra enemies on walkable tiles', D.EXTRA_ENEMIES.every((e) => ['.', '='].includes(mapChar(e.x, e.y))));
 check('props: wall props on walls, rest on floor', D.PROPS.every((p) => ['torch', 'banner', 'chain'].includes(p.type) ? mapChar(p.x, p.y) === '#' : ['.', '='].includes(mapChar(p.x, p.y))));
 check('props: at least 40 decorations', D.PROPS.length >= 40);
 check('building footprints walkable', D.PROPS.filter((p) => p.w && p.w > 1).every((p) => {
@@ -132,8 +132,9 @@ P.render();
 key('Enter');
 check('new game: explore', G.mode === 'explore');
 check('new game: no abilities', !G.abilities.dash && !G.abilities.hammer);
-check('new game: 14 enemies, 6 chests', G.enemies.length === 14 && G.chests.length === 6);
+check('new game: 16 enemies, 6 chests', G.enemies.length === 16 && G.chests.length === 6);
 check('slime enemy present', G.enemies.some((e) => e.def.key === 'slime'));
+check('bat enemy present', G.enemies.some((e) => e.def.key === 'bat'));
 tick(0.2);
 check('minimap: visited fog fills', G.visited.size > 0);
 
@@ -400,6 +401,7 @@ check('north fountain becomes checkpoint', G.lastFountain.x === 20 && G.lastFoun
 resetWorld();
 check('village buildings are solid', G.solidProps.has('5,21') && G.solidProps.has('27,25') && G.solidProps.has('12,21') && G.solidProps.has('27,21') && G.solidProps.has('36,21'));
 check('obelisk is solid', G.solidProps.has('9,9'));
+check('windmill is solid', G.solidProps.has('6,26'));
 const npc = G.props.find((p) => p.type === 'npc');
 G.player.x = npc.x * 16;
 G.player.y = npc.y * 16;

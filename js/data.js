@@ -641,6 +641,7 @@ window.PEPEL_DATA = (() => {
     '2': { key: 'hound', name: 'Пёс пепла', hp: 10, atk: 5, def: 1, souls: 15, speed: 46, chase: 6, range: 14, windup: 0.3, cd: 1.1, sprite: 'hound' },
     '3': { key: 'warden', name: 'Страж Пепла', hp: 60, atk: 8, def: 3, souls: 80, speed: 24, chase: 5, range: 20, windup: 0.6, cd: 1.8, sprite: 'warden', boss: true },
     '4': { key: 'slime', name: 'Слизень', hp: 8, atk: 3, def: 0, souls: 6, speed: 20, chase: 4, range: 14, windup: 0.6, cd: 1.8, sprite: 'slime' },
+    '5': { key: 'bat', name: 'Летучая тень', hp: 6, atk: 4, def: 0, souls: 8, speed: 55, chase: 7, range: 14, windup: 0.25, cd: 1.0, sprite: 'bat' },
   };
 
   const RARITIES = {
@@ -673,6 +674,8 @@ window.PEPEL_DATA = (() => {
     { x: 36, y: 18, code: '2' },
     { x: 8, y: 16, code: '4' },
     { x: 14, y: 19, code: '4' },
+    { x: 22, y: 3, code: '5' },
+    { x: 15, y: 10, code: '5' },
   ];
 
   const PROPS = [
@@ -760,6 +763,7 @@ window.PEPEL_DATA = (() => {
     { type: 'obelisk', x: 18, y: 5 },
     { type: 'ruin', x: 36, y: 26 },
     { type: 'ruin', x: 38, y: 27 },
+    { type: 'windmill', x: 6, y: 26, w: 3, h: 3 },
   ];
 
   return {

@@ -544,6 +544,30 @@
     px(8, 9, 3, 2, '#a5d6a7');
     return c;
   }
+  function makeBat() {
+    const c = document.createElement('canvas');
+    c.width = 24; c.height = 24;
+    const g = c.getContext('2d');
+    const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+    px(1, 8, 7, 3, '#3a3547');
+    px(16, 8, 7, 3, '#3a3547');
+    px(2, 11, 5, 3, '#26232f');
+    px(17, 11, 5, 3, '#26232f');
+    px(3, 14, 3, 2, '#26232f');
+    px(18, 14, 3, 2, '#26232f');
+    px(1, 8, 7, 1, '#4b505c');
+    px(16, 8, 7, 1, '#4b505c');
+    px(9, 8, 6, 10, '#26232f');
+    px(10, 8, 4, 2, '#3a3547');
+    px(9, 5, 6, 5, '#26232f');
+    px(9, 3, 2, 3, '#26232f');
+    px(13, 3, 2, 3, '#26232f');
+    px(10, 7, 1, 1, '#e0653a');
+    px(13, 7, 1, 1, '#e0653a');
+    px(10, 11, 1, 2, '#d8d2b0');
+    px(13, 11, 1, 2, '#d8d2b0');
+    return c;
+  }
   const enemyCache = {};
   function getEnemySprite(e) {
     const key = e.def.key;
@@ -551,6 +575,7 @@
       if (key === 'wretch') enemyCache[key] = makeWretch();
       else if (key === 'hound') enemyCache[key] = makeHound();
       else if (key === 'slime') enemyCache[key] = makeSlime();
+      else if (key === 'bat') enemyCache[key] = makeBat();
       else enemyCache[key] = makeWarden();
     }
     return enemyCache[key];
@@ -597,6 +622,48 @@
     return c;
   }
   const propCache = {};
+  function makeWindmillFrames() {
+    const frames = [];
+    for (let f = 0; f < 4; f++) {
+      const c = document.createElement('canvas');
+      c.width = 48; c.height = 56;
+      const g = c.getContext('2d');
+      const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+      px(4, 50, 40, 6, 'rgba(0,0,0,0.20)');
+      px(10, 18, 28, 34, '#9e9e9e');
+      px(10, 18, 3, 34, '#b0b0b0');
+      px(35, 18, 3, 34, '#7a7a7a');
+      for (let y = 22; y < 50; y += 6) px(10, y, 28, 1, '#7a7a7a');
+      for (let y = 8; y < 20; y++) {
+        const half = 4 + (y - 8) * 1.4;
+        const x0 = Math.round(24 - half), x1 = Math.round(24 + half);
+        px(x0, y, x1 - x0, 1, y % 4 === 0 ? '#a83c3c' : '#c0504d');
+      }
+      px(8, 18, 32, 2, '#7e2d2d');
+      px(20, 36, 8, 16, '#4e342e');
+      px(21, 37, 6, 14, '#8d5a3b');
+      px(20, 24, 8, 6, '#3e2723');
+      px(21, 25, 6, 4, '#ffd54f');
+      px(21, 17, 6, 6, '#5d3a1a');
+      const angle = f * Math.PI / 2;
+      const drawBlade = (a) => {
+        const x1 = 24 + Math.cos(a) * 20, y1 = 20 + Math.sin(a) * 20;
+        for (let i = 0; i <= 24; i++) {
+          const t = i / 24;
+          const x = Math.round(24 + (x1 - 24) * t), y = Math.round(20 + (y1 - 20) * t);
+          px(x - 1, y - 1, 3, 3, '#8d5a3b');
+          px(x, y, 2, 2, '#d8d2b0');
+        }
+      };
+      drawBlade(angle);
+      drawBlade(angle + Math.PI);
+      drawBlade(angle + Math.PI / 2);
+      drawBlade(angle + Math.PI * 1.5);
+      px(22, 18, 4, 4, '#3e2723');
+      frames.push(c);
+    }
+    return frames;
+  }
   function preparePropArt() {
     const c1 = document.createElement('canvas');
     c1.width = 16; c1.height = 24;
@@ -730,6 +797,7 @@
     p11(2, 20, 12, 4, '#7a7a7a');
     p11(2, 20, 12, 1, '#9e9e9e');
     propCache.ruin = c11;
+    propCache.windmill = makeWindmillFrames();
   }
   function prepareBuildings() {
     buildingCache.house = makeHouse(1);
@@ -965,7 +1033,7 @@
   }
   function spawnProps() {
     G.props = D.PROPS.map((p) => ({ ...p }));
-    const solid = new Set(['barrel', 'crate', 'pillar', 'fence', 'house', 'house2', 'barn', 'stall', 'well', 'statue', 'tower', 'obelisk', 'ruin']);
+    const solid = new Set(['barrel', 'crate', 'pillar', 'fence', 'house', 'house2', 'barn', 'stall', 'well', 'statue', 'tower', 'obelisk', 'ruin', 'windmill']);
     G.solidProps = new Set();
     for (const p of D.PROPS) {
       if (!solid.has(p.type)) continue;
@@ -1850,8 +1918,10 @@
     }
     for (const pr of G.props) {
       if (propCache[pr.type]) {
-        const lift = ['lantern', 'obelisk', 'ruin'].includes(pr.type) ? 8 : 0;
-        ctx.drawImage(propCache[pr.type], pr.x * TILE - cam.x, pr.y * TILE - cam.y - lift);
+        const lift = ['lantern', 'obelisk', 'ruin', 'windmill'].includes(pr.type) ? 8 : 0;
+        let img = propCache[pr.type];
+        if (Array.isArray(img)) img = img[Math.floor(G.time * 4) % img.length];
+        ctx.drawImage(img, pr.x * TILE - cam.x, pr.y * TILE - cam.y - lift);
         continue;
       }
       if (buildingCache[pr.type]) {
