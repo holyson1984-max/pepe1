@@ -105,7 +105,7 @@ for (const [name, s] of Object.entries(D.sprites)) {
 }
 check('map: 30 rows', D.MAP_RAW.length === 30);
 check('map: 40 cols each', D.MAP_RAW.every((r) => r.replace(/ /g, '').length === 40));
-const allowed = new Set(['.', '#', '%', 'T', '~', '_', '=', 'S', 'F', '1', '2', '3']);
+const allowed = new Set(['.', ',', '#', '%', 'T', '~', '_', '=', 'S', 'F', '1', '2', '3']);
 const mapChars = new Set(D.MAP_RAW.join('').replace(/ /g, '').split(''));
 check('map: only known chars', [...mapChars].every((c) => allowed.has(c)));
 check('map: one S and two F', D.MAP_RAW.join('').split('S').length - 1 === 1 && D.MAP_RAW.join('').split('F').length - 1 === 2);

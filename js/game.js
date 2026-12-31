@@ -130,24 +130,88 @@
     g.fillRect(3, 8, 1, 7);
     g.fillRect(12, 8, 1, 7);
   }
+  const treeCache = [];
+  function makeBigTree(variant) {
+    const c = document.createElement('canvas');
+    c.width = 32;
+    c.height = 32;
+    const g = c.getContext('2d');
+    let seed = variant * 131 + 7;
+    const rnd = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+    g.fillStyle = 'rgba(0,0,0,0.22)';
+    for (let y = 26; y < 32; y++) {
+      for (let x = 4; x < 28; x++) {
+        const dx = (x - 16) / 12, dy = (y - 29) / 3;
+        if (dx * dx + dy * dy < 1) g.fillRect(x, y, 1, 1);
+      }
+    }
+    g.fillStyle = '#5d4037';
+    g.fillRect(13, 20, 6, 12);
+    g.fillStyle = '#6b4a2a';
+    g.fillRect(14, 20, 4, 12);
+    g.fillStyle = '#3e2723';
+    g.fillRect(13, 20, 1, 12);
+    g.fillRect(18, 20, 1, 12);
+    g.fillRect(11, 29, 4, 2);
+    g.fillRect(17, 29, 4, 2);
+    const cx = 16, cy = 13 + (variant === 2 ? 1 : 0);
+    const rx = variant === 2 ? 15 : 14, ry = variant === 2 ? 11 : 12;
+    for (let y = 0; y < 26; y++) {
+      for (let x = 0; x < 32; x++) {
+        const dx = (x - cx) / rx, dy = (y - cy) / ry;
+        const d = dx * dx + dy * dy;
+        if (d > 1) continue;
+        const h = (((x >> 1) * 73 + (y >> 1) * 151 + variant * 997) % 100) / 100;
+        let color;
+        if (d > 0.82) color = '#7e2d00';
+        else if (h < 0.16) color = '#f8c471';
+        else if (h < 0.48) color = '#f39c12';
+        else if (h < 0.8) color = '#e67e22';
+        else color = '#d35400';
+        if (d <= 0.82 && rnd() < 0.06) color = '#ffe0a3';
+        g.fillStyle = color;
+        g.fillRect(x, y, 1, 1);
+      }
+    }
+    return c;
+  }
   function buildTiles() {
     for (let v = 0; v < 5; v++) {
       tileCache['grass' + v] = makeTile((g) => {
-        g.fillStyle = '#323e33';
+        g.fillStyle = '#8bc34a';
         g.fillRect(0, 0, TILE, TILE);
         let seed = v * 97 + 13;
         const rnd = () => {
           seed = (seed * 16807) % 2147483647;
           return seed / 2147483647;
         };
-        for (let i = 0; i < 10; i++) {
+        for (let i = 0; i < 26; i++) {
           const x = Math.floor(rnd() * TILE);
           const y = Math.floor(rnd() * TILE);
-          g.fillStyle = rnd() < 0.5 ? '#3b4a3c' : '#2a352c';
-          g.fillRect(x, y, 1, 1);
+          const r = rnd();
+          g.fillStyle = r < 0.45 ? '#aed581' : (r < 0.8 ? '#689f38' : '#7cb342');
+          g.fillRect(x, y, 1, r < 0.45 ? 2 : 1);
         }
       });
     }
+    tileCache.dirt = makeTile((g) => {
+      g.fillStyle = '#d7b56d';
+      g.fillRect(0, 0, TILE, TILE);
+      let seed = 41;
+      const rnd = () => {
+        seed = (seed * 16807) % 2147483647;
+        return seed / 2147483647;
+      };
+      for (let i = 0; i < 22; i++) {
+        const x = Math.floor(rnd() * TILE);
+        const y = Math.floor(rnd() * TILE);
+        g.fillStyle = rnd() < 0.5 ? '#e6c988' : '#c29b5a';
+        g.fillRect(x, y, 1, 1);
+      }
+    });
     tileCache.wall = makeTile(drawWallBase);
     tileCache.wallMoss = makeTile((g) => {
       drawWallBase(g);
@@ -216,6 +280,7 @@
       g.fillStyle = '#0a0a0f';
       g.fillRect(0, 0, TILE, TILE);
     });
+    treeCache.push(makeBigTree(1), makeBigTree(2));
   }
 
   // ---------- map ----------
@@ -1021,9 +1086,21 @@
     else if (ch === '~') ctx.drawImage(tileCache['water' + (Math.floor(G.time * 2 + tx + ty) % 2)], sx, sy);
     else if (ch === '=') ctx.drawImage(tileCache[['floor', 'floor1', 'floor2'][(tx * 3 + ty * 5) % 3]], sx, sy);
     else if (ch === ' ') ctx.drawImage(tileCache.void, sx, sy);
-    else {
+    else if (ch === ',') {
+      ctx.drawImage(tileCache.dirt, sx, sy);
+      const dirs = [[0, -1, 0, 0, TILE, 2], [0, 1, 0, TILE - 2, TILE, 2], [-1, 0, 0, 0, 2, TILE], [1, 0, TILE - 2, 0, 2, TILE]];
+      for (const [ox, oy, fx, fy, fw, fh] of dirs) {
+        const nx = tx + ox, ny = ty + oy;
+        if (nx < 0 || ny < 0 || nx >= MAP_W || ny >= MAP_H) continue;
+        if (grid[ny][nx] === ',' || grid[ny][nx] === ' ') continue;
+        ctx.fillStyle = '#8bc34a';
+        ctx.fillRect(sx + fx, sy + fy, fw, fh);
+        ctx.fillStyle = '#689f38';
+        for (let i = 0; i < fw; i += 3) ctx.fillRect(sx + fx + i, sy + fy, 1, 1);
+      }
+    } else {
       ctx.drawImage(tileCache['grass' + ((tx * 7 + ty * 13) % 5)], sx, sy);
-      if (ch === 'T') drawSprite('tree', sx, sy);
+      if (ch === 'T') ctx.drawImage(treeCache[(tx + ty) % 2], sx - 8, sy - 16);
     }
   }
   function renderMinimap() {
@@ -1246,7 +1323,7 @@
     }
     const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95);
     vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(0,0,0,0.35)');
+    vg.addColorStop(1, 'rgba(0,0,0,0.25)');
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, W, H);
     if (G.mode === 'explore') renderMinimap();
