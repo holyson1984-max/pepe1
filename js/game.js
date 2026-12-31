@@ -798,6 +798,25 @@
     p11(2, 20, 12, 1, '#9e9e9e');
     propCache.ruin = c11;
     propCache.windmill = makeWindmillFrames();
+    const c12 = document.createElement('canvas');
+    c12.width = 24; c12.height = 24;
+    const g12 = c12.getContext('2d');
+    const p12 = (x, y, w, h, color) => { g12.fillStyle = color; g12.fillRect(x, y, w, h); };
+    p12(2, 20, 20, 4, 'rgba(0,0,0,0.20)');
+    p12(2, 6, 12, 16, '#7a7a7a');
+    p12(2, 6, 3, 16, '#9e9e9e');
+    p12(11, 6, 3, 16, '#5d5d66');
+    p12(4, 10, 8, 8, '#3e2723');
+    p12(5, 12, 6, 5, '#e0653a');
+    p12(6, 13, 4, 3, '#e8c95a');
+    p12(7, 14, 2, 2, '#fff3b0');
+    p12(4, 0, 8, 6, '#7a7a7a');
+    p12(4, 0, 8, 1, '#9e9e9e');
+    p12(15, 14, 8, 3, '#3a3a44');
+    p12(16, 13, 6, 2, '#5d5d66');
+    p12(17, 17, 4, 4, '#3a3a44');
+    p12(15, 21, 8, 2, '#26232f');
+    propCache.forge = c12;
   }
   function prepareBuildings() {
     buildingCache.house = makeHouse(1);
@@ -1033,7 +1052,7 @@
   }
   function spawnProps() {
     G.props = D.PROPS.map((p) => ({ ...p }));
-    const solid = new Set(['barrel', 'crate', 'pillar', 'fence', 'house', 'house2', 'barn', 'stall', 'well', 'statue', 'tower', 'obelisk', 'ruin', 'windmill']);
+    const solid = new Set(['barrel', 'crate', 'pillar', 'fence', 'house', 'house2', 'barn', 'stall', 'well', 'statue', 'tower', 'obelisk', 'ruin', 'windmill', 'forge']);
     G.solidProps = new Set();
     for (const p of D.PROPS) {
       if (!solid.has(p.type)) continue;
@@ -1866,7 +1885,7 @@
       }
     }
     for (const pr of G.props) {
-      if (!['torch', 'candle', 'crystal', 'lantern', 'campfire', 'brazier', 'obelisk'].includes(pr.type)) continue;
+      if (!['torch', 'candle', 'crystal', 'lantern', 'campfire', 'brazier', 'obelisk', 'forge'].includes(pr.type)) continue;
       const cx = pr.x * TILE + 8 - cam.x, cy = pr.y * TILE + 8 - cam.y - (['lantern', 'obelisk'].includes(pr.type) ? 8 : 0);
       const r = pr.type === 'torch' ? 48 : (pr.type === 'lantern' ? 40 : 32);
       const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
@@ -1889,7 +1908,7 @@
       ctx.fillRect(cx - 40, cy - 40, 80, 80);
     }
     for (const pr of G.props) {
-      if (['barrel', 'crate', 'grave', 'bones', 'sign', 'pillar', 'fence', 'mushroom', 'rubble', 'statue', 'brazier', 'obelisk', 'ruin'].includes(pr.type)) {
+      if (['barrel', 'crate', 'grave', 'bones', 'sign', 'pillar', 'fence', 'mushroom', 'rubble', 'statue', 'brazier', 'obelisk', 'ruin', 'forge'].includes(pr.type)) {
         drawShadow(pr.x * TILE - cam.x + 1, pr.y * TILE - cam.y + 12, 14, 5);
       }
       if (pr.type === 'npc') drawShadow(pr.x * TILE - cam.x - 2, pr.y * TILE - cam.y + 14, 20, 6);
@@ -1918,7 +1937,7 @@
     }
     for (const pr of G.props) {
       if (propCache[pr.type]) {
-        const lift = ['lantern', 'obelisk', 'ruin', 'windmill'].includes(pr.type) ? 8 : 0;
+        const lift = ['lantern', 'obelisk', 'ruin', 'windmill', 'forge'].includes(pr.type) ? 8 : 0;
         let img = propCache[pr.type];
         if (Array.isArray(img)) img = img[Math.floor(G.time * 4) % img.length];
         ctx.drawImage(img, pr.x * TILE - cam.x, pr.y * TILE - cam.y - lift);
