@@ -756,6 +756,7 @@ window.PEPEL_DATA = (() => {
     { type: 'bones', x: 7, y: 14 },
     { type: 'npc', x: 29, y: 24, text: 'Амбар полон зерна. Осторожнее с огнём.' },
     { type: 'npc', x: 38, y: 22, variant: 1, text: 'Башня стережёт восточный берег.' },
+    { type: 'npc', x: 20, y: 7, variant: 2, text: 'Страж замка: треснувшие скалы разрушает только молот пепла.' },
     { type: 'bush', x: 11, y: 9 },
     { type: 'bush', x: 22, y: 13 },
     { type: 'bush', x: 11, y: 24 },

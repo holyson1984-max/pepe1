@@ -2,6 +2,7 @@
 (() => {
   const D = window.PEPEL_DATA;
   const ART = window.PEPEL_ART;
+  const CH = window.PEPEL_CHARACTERS;
   const TILE = 16;
   const VIEW_W = 30, VIEW_H = 22;
   const W = VIEW_W * TILE, H = VIEW_H * TILE;
@@ -121,14 +122,14 @@
         data[i] = 20;
         data[i + 1] = 18;
         data[i + 2] = 28;
-        data[i + 3] = Math.min(180, img.data[i + 3]);
+        data[i + 3] = Math.min(200, img.data[i + 3]);
       }
       c.data = data;
     } else {
       const g = c.getContext('2d');
       g.drawImage(img, 0, 0);
       g.globalCompositeOperation = 'source-in';
-      g.fillStyle = 'rgba(20,18,28,0.7)';
+      g.fillStyle = 'rgba(20,18,28,0.8)';
       g.fillRect(0, 0, c.width, c.height);
     }
     silhouetteCache.set(img, c);
@@ -191,223 +192,13 @@
   }
   const buildingCache = {};
   function getHeroSprite(dir, frame, attack) {
-    return ART.makeHero(dir, frame, attack);
+    return CH.makeHero(dir, frame, attack);
   }
-  function makeWretch() {
-    const c = document.createElement('canvas');
-    c.width = 24; c.height = 24;
-    const g = c.getContext('2d');
-    const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
-    px(7, 19, 4, 5, '#4c5a42');
-    px(13, 19, 4, 5, '#4c5a42');
-    px(6, 23, 5, 1, '#14121c');
-    px(13, 23, 5, 1, '#14121c');
-    for (let y = 9; y < 20; y++) {
-      const half = 4 + Math.round((y - 9) / 11 * 2);
-      const x0 = 12 - half, x1 = 12 + half;
-      px(x0, y, x1 - x0, 1, '#6a7a5a');
-      px(x0, y, 2, 1, '#8a9a72');
-      px(x1 - 2, y, 2, 1, '#4c5a42');
-    }
-    px(3, 11, 3, 10, '#6a7a5a');
-    px(18, 11, 3, 10, '#6a7a5a');
-    px(3, 11, 1, 10, '#8a9a72');
-    px(20, 11, 1, 10, '#4c5a42');
-    px(2, 20, 4, 2, '#4c5a42');
-    px(18, 20, 4, 2, '#4c5a42');
-    px(7, 2, 10, 8, '#6a7a5a');
-    px(8, 1, 8, 2, '#6a7a5a');
-    px(8, 3, 8, 5, '#4c5a42');
-    px(9, 5, 6, 4, '#6a7a5a');
-    px(10, 6, 1, 1, '#a33b3b');
-    px(13, 6, 1, 1, '#a33b3b');
-    px(9, 5, 6, 1, '#8a9a72');
-    return c;
-  }
-  function makeHound() {
-    const c = document.createElement('canvas');
-    c.width = 24; c.height = 24;
-    const g = c.getContext('2d');
-    const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
-    px(6, 18, 3, 6, '#2b2b33');
-    px(15, 18, 3, 6, '#2b2b33');
-    px(5, 23, 4, 1, '#14121c');
-    px(15, 23, 4, 1, '#14121c');
-    px(5, 10, 15, 9, '#2b2b33');
-    px(6, 10, 13, 2, '#43434f');
-    px(6, 16, 13, 2, '#1c1c26');
-    px(2, 8, 7, 7, '#2b2b33');
-    px(3, 9, 5, 2, '#43434f');
-    px(2, 12, 4, 2, '#43434f');
-    px(4, 10, 1, 1, '#e0653a');
-    px(6, 5, 2, 4, '#2b2b33');
-    px(20, 9, 3, 2, '#2b2b33');
-    px(22, 7, 2, 3, '#43434f');
-    px(7, 9, 10, 1, '#43434f');
-    return c;
-  }
-  function makeWarden() {
-    const c = document.createElement('canvas');
-    c.width = 32; c.height = 32;
-    const g = c.getContext('2d');
-    const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
-    px(9, 25, 5, 7, '#3a3a44');
-    px(18, 25, 5, 7, '#3a3a44');
-    px(8, 31, 6, 1, '#14121c');
-    px(18, 31, 6, 1, '#14121c');
-    for (let y = 12; y < 26; y++) {
-      const half = 7 + Math.round((y - 12) / 14 * 2);
-      const x0 = 16 - half, x1 = 16 + half;
-      px(x0, y, x1 - x0, 1, '#5d5d66');
-      px(x0, y, 2, 1, '#8a8a96');
-      px(x1 - 2, y, 2, 1, '#3a3a44');
-    }
-    px(8, 21, 16, 2, '#5a4632');
-    px(4, 12, 6, 5, '#5d5d66');
-    px(22, 12, 6, 5, '#5d5d66');
-    px(4, 12, 6, 1, '#8a8a96');
-    px(22, 12, 6, 1, '#8a8a96');
-    px(10, 2, 12, 10, '#5d5d66');
-    px(11, 1, 10, 2, '#5d5d66');
-    px(11, 4, 10, 5, '#3a3a44');
-    px(12, 5, 2, 2, '#a33b3b');
-    px(18, 5, 2, 2, '#a33b3b');
-    px(10, 2, 2, 10, '#8a8a96');
-    px(27, 8, 3, 18, '#c3cad6');
-    px(27, 8, 1, 18, '#e8eef5');
-    px(26, 24, 5, 2, '#8a6a3a');
-    return c;
-  }
-  function makeSlime() {
-    const c = document.createElement('canvas');
-    c.width = 24; c.height = 24;
-    const g = c.getContext('2d');
-    const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
-    for (let y = 8; y < 22; y++) {
-      const t = (y - 8) / 14;
-      const half = Math.round(4 + Math.sin(t * Math.PI) * 6);
-      const x0 = 12 - half, x1 = 12 + half;
-      px(x0, y, x1 - x0, 1, '#4caf50');
-      px(x0, y, 2, 1, '#81c784');
-      px(x1 - 2, y, 2, 1, '#2e7d32');
-    }
-    px(9, 12, 2, 2, '#14121c');
-    px(14, 12, 2, 2, '#14121c');
-    px(9, 12, 1, 1, '#ffffff');
-    px(14, 12, 1, 1, '#ffffff');
-    px(11, 16, 3, 1, '#2e7d32');
-    px(8, 9, 3, 2, '#a5d6a7');
-    return c;
-  }
-  function makeBat() {
-    const c = document.createElement('canvas');
-    c.width = 24; c.height = 24;
-    const g = c.getContext('2d');
-    const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
-    px(1, 8, 7, 3, '#3a3547');
-    px(16, 8, 7, 3, '#3a3547');
-    px(2, 11, 5, 3, '#26232f');
-    px(17, 11, 5, 3, '#26232f');
-    px(3, 14, 3, 2, '#26232f');
-    px(18, 14, 3, 2, '#26232f');
-    px(1, 8, 7, 1, '#4b505c');
-    px(16, 8, 7, 1, '#4b505c');
-    px(9, 8, 6, 10, '#26232f');
-    px(10, 8, 4, 2, '#3a3547');
-    px(9, 5, 6, 5, '#26232f');
-    px(9, 3, 2, 3, '#26232f');
-    px(13, 3, 2, 3, '#26232f');
-    px(10, 7, 1, 1, '#e0653a');
-    px(13, 7, 1, 1, '#e0653a');
-    px(10, 11, 1, 2, '#d8d2b0');
-    px(13, 11, 1, 2, '#d8d2b0');
-    return c;
-  }
-  function makeGolem() {
-    const c = document.createElement('canvas');
-    c.width = 32; c.height = 32;
-    const g = c.getContext('2d');
-    const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
-    px(8, 25, 6, 7, '#4a4a52');
-    px(18, 25, 6, 7, '#4a4a52');
-    px(7, 31, 7, 1, '#14121c');
-    px(18, 31, 7, 1, '#14121c');
-    for (let y = 10; y < 26; y++) {
-      const half = 8 + Math.round((y - 10) / 16 * 2);
-      const x0 = 16 - half, x1 = 16 + half;
-      px(x0, y, x1 - x0, 1, '#6a6a72');
-      px(x0, y, 2, 1, '#8a8a96');
-      px(x1 - 2, y, 2, 1, '#4a4a52');
-    }
-    px(12, 14, 1, 6, '#4a4a52');
-    px(19, 18, 1, 5, '#4a4a52');
-    px(2, 12, 5, 12, '#6a6a72');
-    px(25, 12, 5, 12, '#6a6a72');
-    px(2, 12, 2, 12, '#8a8a96');
-    px(29, 12, 2, 12, '#4a4a52');
-    px(1, 22, 6, 4, '#4a4a52');
-    px(25, 22, 6, 4, '#4a4a52');
-    px(11, 2, 10, 8, '#6a6a72');
-    px(12, 1, 8, 2, '#6a6a72');
-    px(12, 4, 8, 4, '#4a4a52');
-    px(13, 5, 2, 2, '#29b6f6');
-    px(17, 5, 2, 2, '#29b6f6');
-    px(11, 2, 2, 8, '#8a8a96');
-    return c;
-  }
-  const enemyCache = {};
   function getEnemySprite(e) {
-    const key = e.def.key;
-    if (!enemyCache[key]) {
-      if (key === 'wretch') enemyCache[key] = makeWretch();
-      else if (key === 'hound') enemyCache[key] = makeHound();
-      else if (key === 'slime') enemyCache[key] = makeSlime();
-      else if (key === 'bat') enemyCache[key] = makeBat();
-      else if (key === 'golem') enemyCache[key] = makeGolem();
-      else enemyCache[key] = makeWarden();
-    }
-    return enemyCache[key];
+    return CH.makeEnemy(e.def.key);
   }
-  const npcCache = {};
   function getNPCSprite(variant) {
-    if (npcCache[variant]) return npcCache[variant];
-    const c = document.createElement('canvas');
-    c.width = 24; c.height = 24;
-    const g = c.getContext('2d');
-    const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
-    const hair = variant === 1 ? '#e0653a' : '#4caf50';
-    const hairDark = variant === 1 ? '#a33b3b' : '#2e7d32';
-    const shirt = variant === 1 ? '#4caf50' : '#2196f3';
-    const shirtLight = variant === 1 ? '#81c784' : '#64b5f6';
-    const shirtDark = variant === 1 ? '#2e7d32' : '#1565c0';
-    px(8, 19, 4, 5, '#35322c');
-    px(13, 19, 4, 5, '#35322c');
-    px(7, 23, 5, 1, '#14121c');
-    px(13, 23, 5, 1, '#14121c');
-    for (let y = 10; y < 20; y++) {
-      const half = 4 + Math.round((y - 10) / 10 * 2);
-      const x0 = 12 - half, x1 = 12 + half;
-      px(x0, y, x1 - x0, 1, shirt);
-      px(x0, y, 2, 1, shirtLight);
-      px(x1 - 2, y, 2, 1, shirtDark);
-    }
-    px(5, 12, 3, 7, shirt);
-    px(16, 12, 3, 7, shirt);
-    px(5, 12, 1, 7, shirtLight);
-    px(18, 12, 1, 7, shirtDark);
-    px(5, 18, 3, 2, '#c9a27e');
-    px(16, 18, 3, 2, '#c9a27e');
-    px(7, 17, 10, 2, '#5a4632');
-    px(8, 3, 8, 7, hair);
-    px(9, 2, 6, 2, hair);
-    px(9, 5, 6, 4, '#c9a27e');
-    px(9, 5, 6, 1, '#e0bd97');
-    px(10, 6, 1, 1, '#14121c');
-    px(13, 6, 1, 1, '#14121c');
-    px(8, 3, 2, 7, hairDark);
-    px(9, 2, 6, 1, hairDark);
-    npcCache[variant] = c;
-    return c;
+    return CH.makeNPC(variant || 0);
   }
   const propCache = {};
   function preparePropArt() {
@@ -1658,7 +1449,7 @@
           const img = treeCache[(tx * 3 + ty * 5) % treeCache.length];
           const dx = sx + TILE / 2 - img.width / 2;
           const dy = sy + TILE - img.height;
-          renderables.push({ depth: (ty + 1) * TILE, draw: () => drawExtruded(img, dx, dy, 3) });
+          renderables.push({ depth: (ty + 1) * TILE, draw: () => drawExtruded(img, dx, dy, 4) });
         }
       }
     }
@@ -1689,15 +1480,15 @@
       if (['barrel', 'crate', 'grave', 'bones', 'sign', 'pillar', 'fence', 'mushroom', 'rubble', 'statue', 'brazier', 'obelisk', 'ruin', 'forge', 'bush', 'haystack', 'woodpile', 'campfire'].includes(pr.type)) {
         drawShadow(pr.x * TILE - cam.x + 1, pr.y * TILE - cam.y + 12, 14, 5);
       }
-      if (pr.type === 'npc') drawShadow(pr.x * TILE - cam.x - 2, pr.y * TILE - cam.y + 14, 20, 6);
+      if (pr.type === 'npc') drawShadow(pr.x * TILE - cam.x - 2, pr.y * TILE - cam.y + 14, 24, 7);
     }
     for (const c of G.chests) drawShadow(c.x * TILE - cam.x + 1, c.y * TILE - cam.y + 12, 14, 5);
     for (const f of G.fountains) drawShadow(f.x * TILE - cam.x, f.y * TILE - cam.y + 12, 16, 6);
     for (const e of G.enemies) {
       const bob = Math.round(Math.sin(G.time * 3 + e.x * 0.1));
-      drawShadow(e.x - cam.x - 2, e.y - cam.y + 14 + bob, 20, 6);
+      drawShadow(e.x - cam.x - 2, e.y - cam.y + 14 + bob, 24, 7);
     }
-    drawShadow(G.player.x - cam.x - 2, G.player.y - cam.y + 14, 20, 6);
+    drawShadow(G.player.x - cam.x - 2, G.player.y - cam.y + 14, 24, 7);
     if (G.drop) {
       const pulse = 0.5 + 0.5 * Math.sin(G.time * 4);
       ctx.fillStyle = `rgba(224,101,58,${(0.3 + pulse * 0.5).toFixed(2)})`;
@@ -1714,9 +1505,9 @@
           const fw = (pr.w || 1) * TILE, fh = (pr.h || 1) * TILE;
           const dx = pr.x * TILE - cam.x + (fw - img.width) / 2;
           const dy = pr.y * TILE - cam.y + fh - img.height;
-          drawExtruded(img, dx, dy, 3);
+          drawExtruded(img, dx, dy, 4);
         } else {
-          drawExtruded(img, pr.x * TILE - cam.x, pr.y * TILE - cam.y - lift, 1);
+          drawExtruded(img, pr.x * TILE - cam.x, pr.y * TILE - cam.y - lift, 2);
         }
         return;
       }
@@ -1725,14 +1516,14 @@
         const fw = (pr.w || 1) * TILE, fh = (pr.h || 1) * TILE;
         const dx = pr.x * TILE - cam.x + (fw - img.width) / 2;
         const dy = pr.y * TILE - cam.y + fh - img.height;
-        drawExtruded(img, dx, dy, 3);
+        drawExtruded(img, dx, dy, 4);
         return;
       }
       if (pr.type === 'npc') {
         const img = getNPCSprite(pr.variant === 1 ? 1 : 0);
         const nox = (img.width - 16) / 2, noy = img.height - 16;
         const bob = Math.round(Math.sin(G.time * 2 + pr.x));
-        drawExtruded(img, pr.x * TILE - cam.x - nox, pr.y * TILE - cam.y - noy + bob, 1);
+        drawExtruded(img, pr.x * TILE - cam.x - nox, pr.y * TILE - cam.y - noy + bob, 2);
         return;
       }
       let name = pr.type;
@@ -1760,7 +1551,7 @@
         const eox = (img.width - 16) / 2, eoy = img.height - 16;
         if (e.hurtFlash > 0) ctx.globalAlpha = 0.5;
         const bob = Math.round(Math.sin(G.time * 3 + e.x * 0.1));
-        drawExtruded(img, e.x - cam.x - eox, e.y - cam.y - eoy + bob, 2);
+        drawExtruded(img, e.x - cam.x - eox, e.y - cam.y - eoy + bob, 3);
         ctx.globalAlpha = 1;
       } });
     }
@@ -1783,11 +1574,11 @@
         ctx.save();
         ctx.translate(heroDX + heroImg.width, heroDY);
         ctx.scale(-1, 1);
-        ctx.drawImage(getSilhouette(heroImg), 2, 2);
+        ctx.drawImage(getSilhouette(heroImg), 3, 3);
         ctx.drawImage(heroImg, 0, 0);
         ctx.restore();
       } else {
-        drawExtruded(heroImg, heroDX, heroDY, 2);
+        drawExtruded(heroImg, heroDX, heroDY, 3);
       }
       ctx.globalAlpha = 1;
     } });

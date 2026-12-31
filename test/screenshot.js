@@ -161,6 +161,7 @@ global.requestAnimationFrame = () => 0;
 const root = path.join(__dirname, '..');
 eval(fs.readFileSync(path.join(root, 'js', 'data.js'), 'utf8'));
 eval(fs.readFileSync(path.join(root, 'js', 'art.js'), 'utf8'));
+eval(fs.readFileSync(path.join(root, 'js', 'characters.js'), 'utf8'));
 eval(fs.readFileSync(path.join(root, 'js', 'game.js'), 'utf8'));
 const P = window.PEPEL;
 const G = P.G;
@@ -192,7 +193,7 @@ for (const s of shots) {
   fs.writeFileSync(path.join(outDir, s.name + '.png'), encodePNG(elements.game));
   console.log('wrote', s.name + '.png');
 }
-const art = window.PEPEL_ART;
+const characters = window.PEPEL_CHARACTERS;
 const heroCtx = elements.game.getContext('2d');
 heroCtx.fillStyle = '#8bc34a';
 heroCtx.fillRect(0, 0, 480, 352);
@@ -201,7 +202,7 @@ const poses = [
   ['down', 1, true], ['up', 1, true], ['side', 1, true], ['down', 3, false],
 ];
 poses.forEach((pose, i) => {
-  const img = art.makeHero(pose[0], pose[1], pose[2]);
+  const img = characters.makeHero(pose[0], pose[1], pose[2]);
   const x = 24 + (i % 4) * 120;
   const y = 40 + Math.floor(i / 4) * 150;
   heroCtx.fillStyle = 'rgba(0,0,0,0.18)';
@@ -210,3 +211,25 @@ poses.forEach((pose, i) => {
 });
 fs.writeFileSync(path.join(outDir, 'hero.png'), encodePNG(elements.game));
 console.log('wrote hero.png');
+const roster = [
+  ['hero', characters.makeHero('down', 0, false)],
+  ['npc0', characters.makeNPC(0)],
+  ['npc1', characters.makeNPC(1)],
+  ['npc2', characters.makeNPC(2)],
+  ['wretch', characters.makeEnemy('wretch')],
+  ['hound', characters.makeEnemy('hound')],
+  ['warden', characters.makeEnemy('warden')],
+  ['slime', characters.makeEnemy('slime')],
+  ['bat', characters.makeEnemy('bat')],
+  ['golem', characters.makeEnemy('golem')],
+];
+roster.forEach((entry, i) => {
+  const img = entry[1];
+  const x = (i % 5) * 96 + (96 - img.width * 2) / 2;
+  const y = Math.floor(i / 5) * 176 + 40;
+  heroCtx.fillStyle = 'rgba(0,0,0,0.18)';
+  heroCtx.fillRect(x + 8, y + img.height * 2 + 4, img.width * 2 - 16, 8);
+  heroCtx.drawImage(img, x, y, img.width * 2, img.height * 2);
+});
+fs.writeFileSync(path.join(outDir, 'characters.png'), encodePNG(elements.game));
+console.log('wrote characters.png');

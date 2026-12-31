@@ -36,6 +36,7 @@ global.requestAnimationFrame = () => 0;
 const root = path.join(__dirname, '..');
 eval(fs.readFileSync(path.join(root, 'js', 'data.js'), 'utf8'));
 eval(fs.readFileSync(path.join(root, 'js', 'art.js'), 'utf8'));
+eval(fs.readFileSync(path.join(root, 'js', 'characters.js'), 'utf8'));
 eval(fs.readFileSync(path.join(root, 'js', 'game.js'), 'utf8'));
 
 const D = window.PEPEL_DATA;
