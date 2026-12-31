@@ -201,10 +201,14 @@
     ctx.drawImage(getShadow(w, h), Math.round(x), Math.round(y));
   }
   const buildingCache = {};
-  function makeHouse() {
+  function makeHouse(variant = 1) {
     const c = document.createElement('canvas');
     c.width = 64; c.height = 56;
     const g = c.getContext('2d');
+    const roofDark = variant === 2 ? '#4e342e' : '#a83c3c';
+    const roofMain = variant === 2 ? '#8d5a3b' : '#c0504d';
+    const roofLight = variant === 2 ? '#a06a43' : '#e07a7a';
+    const roofEdge = variant === 2 ? '#3e2723' : '#7e2d2d';
     g.fillStyle = 'rgba(0,0,0,0.20)';
     g.fillRect(4, 50, 56, 6);
     g.fillStyle = '#8d5a3b';
@@ -222,12 +226,12 @@
     for (let y = 0; y < 24; y++) {
       const half = 4 + y * 1.2;
       const x0 = Math.round(32 - half), x1 = Math.round(32 + half);
-      g.fillStyle = y % 6 === 0 ? '#a83c3c' : '#c0504d';
+      g.fillStyle = y % 6 === 0 ? roofDark : roofMain;
       g.fillRect(x0, y, x1 - x0, 1);
-      g.fillStyle = '#e07a7a';
+      g.fillStyle = roofLight;
       g.fillRect(x0 + 2, y, 3, 1);
     }
-    g.fillStyle = '#7e2d2d';
+    g.fillStyle = roofEdge;
     g.fillRect(2, 22, 60, 3);
     g.fillStyle = '#3a2e22';
     g.fillRect(29, 8, 6, 6);
@@ -360,12 +364,88 @@
     }
     return c;
   }
+  function makeTower() {
+    const c = document.createElement('canvas');
+    c.width = 32; c.height = 56;
+    const g = c.getContext('2d');
+    const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+    px(2, 50, 28, 6, 'rgba(0,0,0,0.20)');
+    px(4, 16, 24, 36, '#9e9e9e');
+    for (let y = 18; y < 50; y += 6) {
+      px(4, y, 24, 1, '#7a7a7a');
+      for (let x = 6 + ((y / 6) % 2) * 4; x < 28; x += 8) px(x, y + 1, 1, 5, '#7a7a7a');
+    }
+    px(4, 16, 2, 36, '#b0b0b0');
+    px(26, 16, 2, 36, '#7a7a7a');
+    for (let y = 0; y < 18; y++) {
+      const half = 2 + y * 0.8;
+      const x0 = Math.round(16 - half), x1 = Math.round(16 + half);
+      px(x0, y, x1 - x0, 1, y % 5 === 0 ? '#a83c3c' : '#c0504d');
+      px(x0 + 1, y, 2, 1, '#e07a7a');
+    }
+    px(2, 16, 28, 2, '#7e2d2d');
+    px(12, 34, 8, 18, '#4e342e');
+    px(13, 35, 6, 16, '#8d5a3b');
+    px(13, 22, 6, 6, '#3e2723');
+    px(14, 23, 4, 4, '#ffd54f');
+    return c;
+  }
+  const heroCache = {};
+  function getHeroSprite(dir, frame) {
+    const key = dir + frame;
+    if (heroCache[key]) return heroCache[key];
+    const c = document.createElement('canvas');
+    c.width = 24; c.height = 24;
+    const g = c.getContext('2d');
+    const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+    const bob = frame ? 1 : 0;
+    const legY = 19 - bob;
+    px(7, legY, 4, 4, '#35322c');
+    px(13, legY, 4, 4, '#35322c');
+    px(6, 22 - bob, 5, 2, '#14121c');
+    px(13, 22 - bob, 5, 2, '#14121c');
+    if (frame) {
+      px(9, legY, 3, 4, '#35322c');
+      px(12, legY, 3, 4, '#35322c');
+    }
+    for (let y = 9; y < 20; y++) {
+      const t = (y - 9) / 11;
+      const half = 5 + Math.round(t * 2);
+      const x0 = 12 - half, x1 = 12 + half;
+      px(x0, y - bob, x1 - x0, 1, '#7a7f8c');
+      px(x0, y - bob, 2, 1, '#aab0bd');
+      px(x1 - 2, y - bob, 2, 1, '#4b505c');
+    }
+    px(6, 16 - bob, 12, 2, '#5a4632');
+    px(11, 16 - bob, 2, 2, '#8a6a3a');
+    px(7, 2 - bob, 10, 8, '#26232f');
+    px(8, 1 - bob, 8, 2, '#26232f');
+    px(8, 3 - bob, 8, 5, '#3a3547');
+    if (dir === 'down') {
+      px(9, 5 - bob, 6, 4, '#c9a27e');
+      px(10, 6 - bob, 1, 1, '#14121c');
+      px(13, 6 - bob, 1, 1, '#14121c');
+      px(9, 5 - bob, 6, 1, '#e0bd97');
+    } else {
+      px(8, 3 - bob, 8, 6, '#26232f');
+      px(9, 4 - bob, 6, 2, '#3a3547');
+    }
+    px(7, 2 - bob, 1, 8, '#3a3547');
+    px(19, 10 - bob, 2, 9, '#c3cad6');
+    px(19, 10 - bob, 1, 9, '#e8eef5');
+    px(18, 17 - bob, 4, 2, '#8a6a3a');
+    px(20, 19 - bob, 1, 3, '#5a4632');
+    heroCache[key] = c;
+    return c;
+  }
   function prepareBuildings() {
-    buildingCache.house = makeHouse();
+    buildingCache.house = makeHouse(1);
+    buildingCache.house2 = makeHouse(2);
     buildingCache.barn = makeBarn();
     buildingCache.stall = makeStall();
     buildingCache.well = makeWell();
     buildingCache.clothesline = makeClothesline();
+    buildingCache.tower = makeTower();
   }
   function buildTiles() {
     for (let v = 0; v < 5; v++) {
@@ -592,7 +672,7 @@
   }
   function spawnProps() {
     G.props = D.PROPS.map((p) => ({ ...p }));
-    const solid = new Set(['barrel', 'crate', 'pillar', 'fence', 'house', 'barn', 'stall', 'well', 'statue']);
+    const solid = new Set(['barrel', 'crate', 'pillar', 'fence', 'house', 'house2', 'barn', 'stall', 'well', 'statue', 'tower']);
     G.solidProps = new Set();
     for (const p of D.PROPS) {
       if (!solid.has(p.type)) continue;
@@ -1520,9 +1600,19 @@
       ctx.fillRect(pr.x - cam.x - 1, pr.y - cam.y - 1, 2, 2);
     }
     ctx.globalAlpha = p.iframe > 0 && Math.sin(G.time * 40) > 0 ? 0.4 : 1;
-    let pname = p.dir === 'up' ? 'heroUp' : 'heroDown';
-    if (p.moving && Math.floor(p.walkPhase / 0.15) % 2 === 1) pname += '2';
-    drawSprite(pname, p.x - cam.x, p.y - cam.y, 1, p.dir === 'left');
+    const heroFrame = p.moving && Math.floor(p.walkPhase / 0.15) % 2 === 1 ? 1 : 0;
+    const heroImg = getHeroSprite(p.dir === 'up' ? 'up' : 'down', heroFrame);
+    const heroOX = (heroImg.width - 16) / 2, heroOY = heroImg.height - 16;
+    const heroDX = Math.round(p.x - cam.x - heroOX), heroDY = Math.round(p.y - cam.y - heroOY);
+    if (p.dir === 'left') {
+      ctx.save();
+      ctx.translate(heroDX + heroImg.width, heroDY);
+      ctx.scale(-1, 1);
+      ctx.drawImage(heroImg, 0, 0);
+      ctx.restore();
+    } else {
+      ctx.drawImage(heroImg, heroDX, heroDY);
+    }
     ctx.globalAlpha = 1;
     if (p.attackAnim > 0) {
       const ang = Math.atan2(p.fy, p.fx);

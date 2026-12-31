@@ -174,6 +174,7 @@ for (let y = 0; y < 30; y++) for (let x = 0; x < 40; x++) G.visited.add(x + ',' 
 const shots = [
   { name: 'village', px: 14, py: 23, cx: 0, cy: 128 },
   { name: 'barn', px: 27, py: 26, cx: 160, cy: 128 },
+  { name: 'village2', px: 29, py: 22, cx: 160, cy: 128 },
   { name: 'castle', px: 20, py: 4, cx: 88, cy: 0 },
   { name: 'forest', px: 5, py: 10, cx: 0, cy: 0 },
 ];

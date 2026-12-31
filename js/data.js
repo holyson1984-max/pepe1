@@ -689,10 +689,10 @@ window.PEPEL_DATA = (() => {
     { type: 'mushroom', x: 8, y: 10 }, { type: 'mushroom', x: 1, y: 13 },
     { type: 'mushroom', x: 26, y: 16 },
     { type: 'flowers', x: 6, y: 8 }, { type: 'flowers', x: 12, y: 14 },
-    { type: 'flowers', x: 28, y: 21 }, { type: 'flowers', x: 15, y: 26 },
+    { type: 'flowers', x: 29, y: 20 }, { type: 'flowers', x: 15, y: 26 },
     { type: 'pebbles', x: 9, y: 11 }, { type: 'pebbles', x: 27, y: 19 },
     { type: 'pebbles', x: 13, y: 27 },
-    { type: 'puddle', x: 29, y: 15 }, { type: 'puddle', x: 28, y: 23 },
+    { type: 'puddle', x: 29, y: 15 }, { type: 'puddle', x: 26, y: 23 },
     { type: 'rubble', x: 7, y: 10 }, { type: 'rubble', x: 5, y: 17 },
     { type: 'rubble', x: 22, y: 27 },
     { type: 'barrel', x: 18, y: 7 }, { type: 'crate', x: 22, y: 7 },
@@ -720,6 +720,12 @@ window.PEPEL_DATA = (() => {
     { type: 'statue', x: 24, y: 3 },
     { type: 'crystal', x: 16, y: 4 },
     { type: 'crystal', x: 24, y: 4 },
+    { type: 'house2', x: 27, y: 21, w: 4, h: 3 },
+    { type: 'tower', x: 36, y: 21, w: 2, h: 3 },
+    { type: 'grave', x: 1, y: 14 },
+    { type: 'bones', x: 2, y: 15 },
+    { type: 'flowers', x: 26, y: 21 },
+    { type: 'pebbles', x: 25, y: 24 },
   ];
 
   return {
