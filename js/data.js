@@ -749,6 +749,17 @@ window.PEPEL_DATA = (() => {
     { type: 'bones', x: 7, y: 14 },
     { type: 'npc', x: 29, y: 24, text: 'Амбар полон зерна. Осторожнее с огнём.' },
     { type: 'npc', x: 38, y: 22, variant: 1, text: 'Башня стережёт восточный берег.' },
+    { type: 'bush', x: 11, y: 9 },
+    { type: 'bush', x: 22, y: 13 },
+    { type: 'bush', x: 11, y: 24 },
+    { type: 'bush', x: 25, y: 26 },
+    { type: 'bush', x: 39, y: 20 },
+    { type: 'brazier', x: 20, y: 2 },
+    { type: 'brazier', x: 18, y: 22 },
+    { type: 'obelisk', x: 9, y: 9 },
+    { type: 'obelisk', x: 18, y: 5 },
+    { type: 'ruin', x: 36, y: 26 },
+    { type: 'ruin', x: 38, y: 27 },
   ];
 
   return {

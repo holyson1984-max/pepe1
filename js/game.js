@@ -674,6 +674,62 @@
       p7(7, y + 1, 2, 1, '#55555e');
     }
     propCache.chain = c7;
+    const c8 = document.createElement('canvas');
+    c8.width = 16; c8.height = 16;
+    const g8 = c8.getContext('2d');
+    const p8 = (x, y, w, h, color) => { g8.fillStyle = color; g8.fillRect(x, y, w, h); };
+    p8(4, 8, 8, 6, '#4caf50');
+    p8(3, 10, 10, 4, '#4caf50');
+    p8(5, 6, 6, 3, '#66bb6a');
+    p8(4, 8, 2, 6, '#81c784');
+    p8(12, 10, 2, 4, '#2e7d32');
+    p8(6, 9, 1, 1, '#a33b3b');
+    p8(10, 11, 1, 1, '#a33b3b');
+    p8(8, 13, 1, 1, '#a33b3b');
+    p8(4, 14, 8, 1, '#2e7d32');
+    propCache.bush = c8;
+    const c9 = document.createElement('canvas');
+    c9.width = 16; c9.height = 16;
+    const g9 = c9.getContext('2d');
+    const p9 = (x, y, w, h, color) => { g9.fillStyle = color; g9.fillRect(x, y, w, h); };
+    p9(4, 10, 8, 4, '#55555e');
+    p9(3, 9, 10, 2, '#8f8a9d');
+    p9(5, 12, 6, 2, '#3a3a44');
+    p9(5, 14, 2, 2, '#3a3a44');
+    p9(9, 14, 2, 2, '#3a3a44');
+    p9(6, 4, 4, 6, '#e0653a');
+    p9(7, 2, 2, 4, '#e8c95a');
+    p9(7, 5, 2, 2, '#fff3b0');
+    propCache.brazier = c9;
+    const c10 = document.createElement('canvas');
+    c10.width = 16; c10.height = 24;
+    const g10 = c10.getContext('2d');
+    const p10 = (x, y, w, h, color) => { g10.fillStyle = color; g10.fillRect(x, y, w, h); };
+    p10(5, 2, 6, 18, '#3a3a44');
+    p10(6, 2, 4, 18, '#5d5d66');
+    p10(5, 2, 1, 18, '#8a8a96');
+    p10(10, 2, 1, 18, '#26232f');
+    p10(6, 0, 4, 2, '#5d5d66');
+    p10(7, 5, 2, 1, '#b06ab0');
+    p10(7, 9, 2, 1, '#b06ab0');
+    p10(7, 13, 2, 1, '#b06ab0');
+    p10(3, 20, 10, 4, '#4a4a52');
+    p10(3, 20, 10, 1, '#5d5d66');
+    propCache.obelisk = c10;
+    const c11 = document.createElement('canvas');
+    c11.width = 16; c11.height = 24;
+    const g11 = c11.getContext('2d');
+    const p11 = (x, y, w, h, color) => { g11.fillStyle = color; g11.fillRect(x, y, w, h); };
+    p11(4, 4, 8, 18, '#9e9e9e');
+    p11(4, 4, 2, 18, '#b0b0b0');
+    p11(10, 4, 2, 18, '#7a7a7a');
+    p11(4, 4, 5, 2, '#9e9e9e');
+    p11(11, 4, 1, 4, '#9e9e9e');
+    p11(6, 8, 1, 6, '#7a7a7a');
+    p11(9, 12, 1, 5, '#7a7a7a');
+    p11(2, 20, 12, 4, '#7a7a7a');
+    p11(2, 20, 12, 1, '#9e9e9e');
+    propCache.ruin = c11;
   }
   function prepareBuildings() {
     buildingCache.house = makeHouse(1);
@@ -909,7 +965,7 @@
   }
   function spawnProps() {
     G.props = D.PROPS.map((p) => ({ ...p }));
-    const solid = new Set(['barrel', 'crate', 'pillar', 'fence', 'house', 'house2', 'barn', 'stall', 'well', 'statue', 'tower']);
+    const solid = new Set(['barrel', 'crate', 'pillar', 'fence', 'house', 'house2', 'barn', 'stall', 'well', 'statue', 'tower', 'obelisk', 'ruin']);
     G.solidProps = new Set();
     for (const p of D.PROPS) {
       if (!solid.has(p.type)) continue;
@@ -1742,11 +1798,11 @@
       }
     }
     for (const pr of G.props) {
-      if (!['torch', 'candle', 'crystal', 'lantern', 'campfire'].includes(pr.type)) continue;
-      const cx = pr.x * TILE + 8 - cam.x, cy = pr.y * TILE + 8 - cam.y - (pr.type === 'lantern' ? 8 : 0);
+      if (!['torch', 'candle', 'crystal', 'lantern', 'campfire', 'brazier', 'obelisk'].includes(pr.type)) continue;
+      const cx = pr.x * TILE + 8 - cam.x, cy = pr.y * TILE + 8 - cam.y - (['lantern', 'obelisk'].includes(pr.type) ? 8 : 0);
       const r = pr.type === 'torch' ? 48 : (pr.type === 'lantern' ? 40 : 32);
       const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-      if (pr.type === 'crystal') {
+      if (pr.type === 'crystal' || pr.type === 'obelisk') {
         grad.addColorStop(0, 'rgba(176,106,176,0.20)');
         grad.addColorStop(1, 'rgba(176,106,176,0)');
       } else {
@@ -1765,7 +1821,7 @@
       ctx.fillRect(cx - 40, cy - 40, 80, 80);
     }
     for (const pr of G.props) {
-      if (['barrel', 'crate', 'grave', 'bones', 'sign', 'pillar', 'fence', 'mushroom', 'rubble', 'statue'].includes(pr.type)) {
+      if (['barrel', 'crate', 'grave', 'bones', 'sign', 'pillar', 'fence', 'mushroom', 'rubble', 'statue', 'brazier', 'obelisk', 'ruin'].includes(pr.type)) {
         drawShadow(pr.x * TILE - cam.x + 1, pr.y * TILE - cam.y + 12, 14, 5);
       }
       if (pr.type === 'npc') drawShadow(pr.x * TILE - cam.x - 2, pr.y * TILE - cam.y + 14, 20, 6);
@@ -1794,7 +1850,7 @@
     }
     for (const pr of G.props) {
       if (propCache[pr.type]) {
-        const lift = pr.type === 'lantern' ? 8 : 0;
+        const lift = ['lantern', 'obelisk', 'ruin'].includes(pr.type) ? 8 : 0;
         ctx.drawImage(propCache[pr.type], pr.x * TILE - cam.x, pr.y * TILE - cam.y - lift);
         continue;
       }

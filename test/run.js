@@ -399,6 +399,7 @@ key('Enter');
 check('north fountain becomes checkpoint', G.lastFountain.x === 20 && G.lastFountain.y === 8);
 resetWorld();
 check('village buildings are solid', G.solidProps.has('5,21') && G.solidProps.has('27,25') && G.solidProps.has('12,21') && G.solidProps.has('27,21') && G.solidProps.has('36,21'));
+check('obelisk is solid', G.solidProps.has('9,9'));
 const npc = G.props.find((p) => p.type === 'npc');
 G.player.x = npc.x * 16;
 G.player.y = npc.y * 16;
