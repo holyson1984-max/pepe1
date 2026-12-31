@@ -438,6 +438,150 @@
     heroCache[key] = c;
     return c;
   }
+  function makeWretch() {
+    const c = document.createElement('canvas');
+    c.width = 24; c.height = 24;
+    const g = c.getContext('2d');
+    const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+    px(7, 19, 4, 5, '#4c5a42');
+    px(13, 19, 4, 5, '#4c5a42');
+    px(6, 23, 5, 1, '#14121c');
+    px(13, 23, 5, 1, '#14121c');
+    for (let y = 9; y < 20; y++) {
+      const half = 4 + Math.round((y - 9) / 11 * 2);
+      const x0 = 12 - half, x1 = 12 + half;
+      px(x0, y, x1 - x0, 1, '#6a7a5a');
+      px(x0, y, 2, 1, '#8a9a72');
+      px(x1 - 2, y, 2, 1, '#4c5a42');
+    }
+    px(3, 11, 3, 10, '#6a7a5a');
+    px(18, 11, 3, 10, '#6a7a5a');
+    px(3, 11, 1, 10, '#8a9a72');
+    px(20, 11, 1, 10, '#4c5a42');
+    px(2, 20, 4, 2, '#4c5a42');
+    px(18, 20, 4, 2, '#4c5a42');
+    px(7, 2, 10, 8, '#6a7a5a');
+    px(8, 1, 8, 2, '#6a7a5a');
+    px(8, 3, 8, 5, '#4c5a42');
+    px(9, 5, 6, 4, '#6a7a5a');
+    px(10, 6, 1, 1, '#a33b3b');
+    px(13, 6, 1, 1, '#a33b3b');
+    px(9, 5, 6, 1, '#8a9a72');
+    return c;
+  }
+  function makeHound() {
+    const c = document.createElement('canvas');
+    c.width = 24; c.height = 24;
+    const g = c.getContext('2d');
+    const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+    px(6, 18, 3, 6, '#2b2b33');
+    px(15, 18, 3, 6, '#2b2b33');
+    px(5, 23, 4, 1, '#14121c');
+    px(15, 23, 4, 1, '#14121c');
+    px(5, 10, 15, 9, '#2b2b33');
+    px(6, 10, 13, 2, '#43434f');
+    px(6, 16, 13, 2, '#1c1c26');
+    px(2, 8, 7, 7, '#2b2b33');
+    px(3, 9, 5, 2, '#43434f');
+    px(2, 12, 4, 2, '#43434f');
+    px(4, 10, 1, 1, '#e0653a');
+    px(6, 5, 2, 4, '#2b2b33');
+    px(20, 9, 3, 2, '#2b2b33');
+    px(22, 7, 2, 3, '#43434f');
+    px(7, 9, 10, 1, '#43434f');
+    return c;
+  }
+  function makeWarden() {
+    const c = document.createElement('canvas');
+    c.width = 32; c.height = 32;
+    const g = c.getContext('2d');
+    const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+    px(9, 25, 5, 7, '#3a3a44');
+    px(18, 25, 5, 7, '#3a3a44');
+    px(8, 31, 6, 1, '#14121c');
+    px(18, 31, 6, 1, '#14121c');
+    for (let y = 12; y < 26; y++) {
+      const half = 7 + Math.round((y - 12) / 14 * 2);
+      const x0 = 16 - half, x1 = 16 + half;
+      px(x0, y, x1 - x0, 1, '#5d5d66');
+      px(x0, y, 2, 1, '#8a8a96');
+      px(x1 - 2, y, 2, 1, '#3a3a44');
+    }
+    px(8, 21, 16, 2, '#5a4632');
+    px(4, 12, 6, 5, '#5d5d66');
+    px(22, 12, 6, 5, '#5d5d66');
+    px(4, 12, 6, 1, '#8a8a96');
+    px(22, 12, 6, 1, '#8a8a96');
+    px(10, 2, 12, 10, '#5d5d66');
+    px(11, 1, 10, 2, '#5d5d66');
+    px(11, 4, 10, 5, '#3a3a44');
+    px(12, 5, 2, 2, '#a33b3b');
+    px(18, 5, 2, 2, '#a33b3b');
+    px(10, 2, 2, 10, '#8a8a96');
+    px(27, 8, 3, 18, '#c3cad6');
+    px(27, 8, 1, 18, '#e8eef5');
+    px(26, 24, 5, 2, '#8a6a3a');
+    return c;
+  }
+  const enemyCache = {};
+  function getEnemySprite(e) {
+    const key = e.def.key;
+    if (!enemyCache[key]) {
+      if (key === 'wretch') enemyCache[key] = makeWretch();
+      else if (key === 'hound') enemyCache[key] = makeHound();
+      else enemyCache[key] = makeWarden();
+    }
+    return enemyCache[key];
+  }
+  const propCache = {};
+  function preparePropArt() {
+    const c1 = document.createElement('canvas');
+    c1.width = 16; c1.height = 24;
+    const g1 = c1.getContext('2d');
+    const p1 = (x, y, w, h, color) => { g1.fillStyle = color; g1.fillRect(x, y, w, h); };
+    p1(7, 8, 2, 15, '#5d3a1a');
+    p1(5, 22, 6, 2, '#3e2723');
+    p1(4, 2, 8, 8, '#3e2723');
+    p1(6, 4, 4, 4, '#e8c95a');
+    p1(7, 5, 2, 2, '#fff3b0');
+    p1(3, 0, 10, 2, '#3e2723');
+    propCache.lantern = c1;
+    const c2 = document.createElement('canvas');
+    c2.width = 16; c2.height = 16;
+    const g2 = c2.getContext('2d');
+    const p2 = (x, y, w, h, color) => { g2.fillStyle = color; g2.fillRect(x, y, w, h); };
+    p2(3, 12, 10, 3, '#6b4a2a');
+    p2(4, 10, 8, 2, '#8d5a3b');
+    p2(5, 6, 6, 5, '#e0653a');
+    p2(6, 3, 4, 4, '#e8c95a');
+    p2(7, 1, 2, 3, '#fff3b0');
+    p2(2, 13, 2, 2, '#55555e');
+    p2(12, 13, 2, 2, '#55555e');
+    propCache.campfire = c2;
+    const c3 = document.createElement('canvas');
+    c3.width = 16; c3.height = 16;
+    const g3 = c3.getContext('2d');
+    const p3 = (x, y, w, h, color) => { g3.fillStyle = color; g3.fillRect(x, y, w, h); };
+    p3(3, 8, 10, 7, '#d7b56d');
+    p3(4, 5, 8, 4, '#e6c988');
+    p3(6, 3, 4, 3, '#f0d89a');
+    p3(3, 11, 10, 1, '#c29b5a');
+    p3(5, 8, 1, 5, '#c29b5a');
+    p3(10, 8, 1, 5, '#c29b5a');
+    propCache.haystack = c3;
+    const c4 = document.createElement('canvas');
+    c4.width = 16; c4.height = 16;
+    const g4 = c4.getContext('2d');
+    const p4 = (x, y, w, h, color) => { g4.fillStyle = color; g4.fillRect(x, y, w, h); };
+    p4(2, 10, 12, 5, '#5d3a1a');
+    p4(3, 6, 10, 4, '#6b4a2a');
+    p4(4, 3, 8, 3, '#8d5a3b');
+    p4(4, 11, 3, 3, '#3e2723');
+    p4(9, 11, 3, 3, '#3e2723');
+    p4(5, 7, 3, 2, '#3e2723');
+    p4(10, 7, 2, 2, '#3e2723');
+    propCache.woodpile = c4;
+  }
   function prepareBuildings() {
     buildingCache.house = makeHouse(1);
     buildingCache.house2 = makeHouse(2);
@@ -1505,9 +1649,9 @@
       }
     }
     for (const pr of G.props) {
-      if (!['torch', 'candle', 'crystal'].includes(pr.type)) continue;
-      const cx = pr.x * TILE + 8 - cam.x, cy = pr.y * TILE + 8 - cam.y;
-      const r = pr.type === 'torch' ? 48 : 32;
+      if (!['torch', 'candle', 'crystal', 'lantern', 'campfire'].includes(pr.type)) continue;
+      const cx = pr.x * TILE + 8 - cam.x, cy = pr.y * TILE + 8 - cam.y - (pr.type === 'lantern' ? 8 : 0);
+      const r = pr.type === 'torch' ? 48 : (pr.type === 'lantern' ? 40 : 32);
       const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
       if (pr.type === 'crystal') {
         grad.addColorStop(0, 'rgba(176,106,176,0.20)');
@@ -1531,15 +1675,15 @@
       if (['barrel', 'crate', 'grave', 'bones', 'sign', 'pillar', 'fence', 'mushroom', 'rubble', 'statue'].includes(pr.type)) {
         drawShadow(pr.x * TILE - cam.x + 1, pr.y * TILE - cam.y + 12, 14, 5);
       }
-      if (pr.type === 'npc') drawShadow(pr.x * TILE - cam.x - 2, pr.y * TILE - cam.y + 12, 20, 6);
+      if (pr.type === 'npc') drawShadow(pr.x * TILE - cam.x - 2, pr.y * TILE - cam.y + 14, 20, 6);
     }
     for (const c of G.chests) drawShadow(c.x * TILE - cam.x + 1, c.y * TILE - cam.y + 12, 14, 5);
     for (const f of G.fountains) drawShadow(f.x * TILE - cam.x, f.y * TILE - cam.y + 12, 16, 6);
     for (const e of G.enemies) {
       const bob = Math.round(Math.sin(G.time * 3 + e.x * 0.1));
-      drawShadow(e.x - cam.x - 2, e.y - cam.y + 12 + bob, 20, 6);
+      drawShadow(e.x - cam.x - 2, e.y - cam.y + 14 + bob, 20, 6);
     }
-    drawShadow(G.player.x - cam.x - 2, G.player.y - cam.y + 12, 20, 6);
+    drawShadow(G.player.x - cam.x - 2, G.player.y - cam.y + 14, 20, 6);
     if (G.drop) {
       const pulse = 0.5 + 0.5 * Math.sin(G.time * 4);
       ctx.fillStyle = `rgba(224,101,58,${(0.3 + pulse * 0.5).toFixed(2)})`;
@@ -1556,6 +1700,11 @@
       drawSprite(Math.floor(G.time * 3) % 2 ? 'fountainB' : 'fountainA', f.x * TILE - cam.x, f.y * TILE - cam.y);
     }
     for (const pr of G.props) {
+      if (propCache[pr.type]) {
+        const lift = pr.type === 'lantern' ? 8 : 0;
+        ctx.drawImage(propCache[pr.type], pr.x * TILE - cam.x, pr.y * TILE - cam.y - lift);
+        continue;
+      }
       if (buildingCache[pr.type]) {
         ctx.drawImage(buildingCache[pr.type], pr.x * TILE - cam.x, pr.y * TILE - cam.y - 8);
         continue;
@@ -1570,15 +1719,17 @@
       drawSprite(name, pr.x * TILE - cam.x, pr.y * TILE - cam.y);
     }
     for (const e of G.enemies) {
+      const img = getEnemySprite(e);
+      const eox = (img.width - 16) / 2, eoy = img.height - 16;
       if (e.hurtFlash > 0) ctx.globalAlpha = 0.5;
       const bob = Math.round(Math.sin(G.time * 3 + e.x * 0.1));
-      drawSprite(e.def.sprite, e.x - cam.x, e.y - cam.y + bob);
+      ctx.drawImage(img, Math.round(e.x - cam.x - eox), Math.round(e.y - cam.y - eoy + bob));
       ctx.globalAlpha = 1;
       if (e.hp < e.maxHp) {
         ctx.fillStyle = '#3a2430';
-        ctx.fillRect(e.x - cam.x + 2, e.y - cam.y - 4, 12, 2);
+        ctx.fillRect(e.x - cam.x + 2, e.y - cam.y - eoy - 4, 12, 2);
         ctx.fillStyle = '#a33b3b';
-        ctx.fillRect(e.x - cam.x + 2, e.y - cam.y - 4, 12 * Math.max(0, e.hp) / e.maxHp, 2);
+        ctx.fillRect(e.x - cam.x + 2, e.y - cam.y - eoy - 4, 12 * Math.max(0, e.hp) / e.maxHp, 2);
       }
       if (e.windup > 0) {
         if (e.slam) {
@@ -1589,7 +1740,7 @@
           ctx.fill();
           ctx.stroke();
         } else {
-          text('!', e.x - cam.x + 8, e.y - cam.y - 12, { size: 12, align: 'center', color: '#a33b3b' });
+          text('!', e.x - cam.x + 8, e.y - cam.y - eoy - 12, { size: 12, align: 'center', color: '#a33b3b' });
         }
       }
     }
@@ -1733,6 +1884,7 @@
   Object.keys(D.sprites).forEach(prepareSprite);
   buildTiles();
   prepareBuildings();
+  preparePropArt();
   updateHUD();
   requestAnimationFrame(frame);
 

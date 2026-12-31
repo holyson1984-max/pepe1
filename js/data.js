@@ -726,6 +726,14 @@ window.PEPEL_DATA = (() => {
     { type: 'bones', x: 2, y: 15 },
     { type: 'flowers', x: 26, y: 21 },
     { type: 'pebbles', x: 25, y: 24 },
+    { type: 'lantern', x: 19, y: 12 },
+    { type: 'lantern', x: 21, y: 16 },
+    { type: 'lantern', x: 19, y: 20 },
+    { type: 'lantern', x: 21, y: 9 },
+    { type: 'campfire', x: 10, y: 23 },
+    { type: 'campfire', x: 6, y: 16 },
+    { type: 'haystack', x: 29, y: 26 },
+    { type: 'woodpile', x: 25, y: 27 },
   ];
 
   return {
