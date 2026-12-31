@@ -58,6 +58,9 @@ function tick(seconds, step = 0.016) {
 }
 function resetWorld() {
   P.parseMap();
+  G.lastFountain = null;
+  P.setupFountains();
+  P.spawnProps();
   P.spawnEnemies();
   P.spawnChests();
   G.projectiles = [];
@@ -105,10 +108,13 @@ check('map: 40 cols each', D.MAP_RAW.every((r) => r.replace(/ /g, '').length ===
 const allowed = new Set(['.', '#', '%', 'T', '~', '_', '=', 'S', 'F', '1', '2', '3']);
 const mapChars = new Set(D.MAP_RAW.join('').replace(/ /g, '').split(''));
 check('map: only known chars', [...mapChars].every((c) => allowed.has(c)));
-check('map: one S and one F', D.MAP_RAW.join('').split('S').length - 1 === 1 && D.MAP_RAW.join('').split('F').length - 1 === 1);
+check('map: one S and two F', D.MAP_RAW.join('').split('S').length - 1 === 1 && D.MAP_RAW.join('').split('F').length - 1 === 2);
 check('map: cracked rock at castle door', mapChar(20, 6) === '%');
 check('map: gap on the bridge', mapChar(33, 20) === '_' && mapChar(34, 20) === '_');
-check('chests: 4, on walkable tiles', D.CHESTS.length === 4 && D.CHESTS.every((c) => mapChar(c.x, c.y) === '.'));
+check('chests: 6, on walkable tiles', D.CHESTS.length === 6 && D.CHESTS.every((c) => mapChar(c.x, c.y) === '.'));
+check('extra enemies on walkable tiles', D.EXTRA_ENEMIES.every((e) => mapChar(e.x, e.y) === '.'));
+check('props: torches on walls, rest on floor', D.PROPS.every((p) => p.type === 'torch' ? mapChar(p.x, p.y) === '#' : ['.', '='].includes(mapChar(p.x, p.y))));
+check('props: at least 40 decorations', D.PROPS.length >= 40);
 check('weapon rarities assigned', D.ITEM_DEFS.rusty.rarity === 'common' && D.ITEM_DEFS.blade.rarity === 'rare' && D.ITEM_DEFS.axe.rarity === 'epic');
 check('rarity names and colors', D.RARITIES.common.name === 'Обычное' && D.RARITIES.rare.name === 'Редкое' && D.RARITIES.epic.name === 'Эпическое' && !!D.RARITIES.epic.color);
 
@@ -118,7 +124,7 @@ P.render();
 key('Enter');
 check('new game: explore', G.mode === 'explore');
 check('new game: no abilities', !G.abilities.dash && !G.abilities.hammer);
-check('new game: 8 enemies, 4 chests', G.enemies.length === 8 && G.chests.length === 4);
+check('new game: 12 enemies, 6 chests', G.enemies.length === 12 && G.chests.length === 6);
 tick(0.2);
 check('minimap: visited fog fills', G.visited.size > 0);
 
@@ -269,7 +275,7 @@ check('death in real-time', G.mode === 'dead');
 check('souls dropped: 50', G.drop && G.drop.amount === 50);
 check('souls cleared', G.hero.souls === 0);
 key('Enter');
-check('respawn at fountain', G.mode === 'explore' && G.player.x === G.fountain.x * 16 && G.player.y === G.fountain.y * 16);
+check('respawn at fountain', G.mode === 'explore' && G.player.x === G.lastFountain.x * 16 && G.player.y === G.lastFountain.y * 16);
 check('hp restored on respawn', G.hero.hp === G.hero.maxHp);
 G.enemies = [];
 tick(0.6); // подбор душ имеет задержку после смерти
@@ -287,8 +293,8 @@ G.hero.maxMp = 8;
 G.hero.atk = 5;
 G.hero.def = 2;
 G.hero.souls = 100;
-G.player.x = G.fountain.x * 16;
-G.player.y = G.fountain.y * 16;
+G.player.x = G.lastFountain.x * 16;
+G.player.y = G.lastFountain.y * 16;
 key('Enter');
 check('fountain menu opened', G.mode === 'fountain');
 P.render();
@@ -361,6 +367,27 @@ G.hero.inventory[bi].equipped = true;
 P.save();
 P.loadGame();
 check('inventory and equipment persist', P.heroAtk() === 8 && countOf('blade') === 1);
+
+// ---------- world content ----------
+resetWorld();
+check('props spawned', G.props.length === D.PROPS.length && G.props.length >= 40);
+check('two fountains', G.fountains.length === 2);
+const sign = G.props.find((p) => p.type === 'sign');
+G.player.x = sign.x * 16;
+G.player.y = sign.y * 16;
+key('Enter');
+check('sign shows lore', G.mode === 'explore' && !!G.toast);
+hold('ArrowRight');
+tick(0.2);
+release('ArrowRight');
+check('walk animation phase', G.player.walkPhase > 0);
+resetWorld();
+const north = G.fountains.find((f) => f.y === 8);
+G.player.x = north.x * 16;
+G.player.y = north.y * 16;
+key('Enter');
+key('Enter');
+check('north fountain becomes checkpoint', G.lastFountain.x === 20 && G.lastFountain.y === 8);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

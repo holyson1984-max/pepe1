@@ -131,7 +131,7 @@
     g.fillRect(12, 8, 1, 7);
   }
   function buildTiles() {
-    for (let v = 0; v < 3; v++) {
+    for (let v = 0; v < 5; v++) {
       tileCache['grass' + v] = makeTile((g) => {
         g.fillStyle = '#323e33';
         g.fillRect(0, 0, TILE, TILE);
@@ -149,6 +149,13 @@
       });
     }
     tileCache.wall = makeTile(drawWallBase);
+    tileCache.wallMoss = makeTile((g) => {
+      drawWallBase(g);
+      g.fillStyle = '#2e3b32';
+      g.fillRect(0, 12, TILE, 4);
+      g.fillRect(2, 9, 3, 3);
+      g.fillRect(11, 13, 4, 3);
+    });
     tileCache.cracked = makeTile((g) => {
       drawWallBase(g);
       g.strokeStyle = '#14121c';
@@ -167,7 +174,7 @@
       g.fillRect(2, 3, 4, 2);
       g.fillRect(10, 11, 4, 2);
     });
-    tileCache.floor = makeTile((g) => {
+    const floorBase = (g) => {
       g.fillStyle = '#3a3a42';
       g.fillRect(0, 0, TILE, TILE);
       g.fillStyle = '#45454e';
@@ -176,6 +183,22 @@
       g.fillStyle = '#33333a';
       g.fillRect(0, 15, TILE, 1);
       g.fillRect(15, 0, 1, TILE);
+    };
+    tileCache.floor = makeTile(floorBase);
+    tileCache.floor1 = makeTile((g) => {
+      floorBase(g);
+      g.strokeStyle = '#33333a';
+      g.beginPath();
+      g.moveTo(3, 4); g.lineTo(8, 9); g.lineTo(6, 14);
+      g.moveTo(11, 2); g.lineTo(13, 7);
+      g.stroke();
+    });
+    tileCache.floor2 = makeTile((g) => {
+      floorBase(g);
+      g.fillStyle = '#2e3b32';
+      g.fillRect(2, 12, 5, 3);
+      g.fillRect(10, 3, 4, 2);
+      g.fillRect(12, 10, 3, 4);
     });
     for (let f = 0; f < 2; f++) {
       tileCache['water' + f] = makeTile((g) => {
@@ -200,22 +223,24 @@
   let grid = [];
   let enemySpawns = [];
   let spawnPoint = { x: 20, y: 24 };
-  let fountainTile = { x: 20, y: 22 };
+  let fountainTiles = [];
   function parseMap() {
     grid = [];
     enemySpawns = [];
+    fountainTiles = [];
     D.MAP_RAW.forEach((row, y) => {
       const clean = row.replace(/ /g, '');
       const line = [];
       for (let x = 0; x < clean.length; x++) {
         let ch = clean[x];
         if (ch === 'S') { spawnPoint = { x, y }; ch = '.'; }
-        else if (ch === 'F') { fountainTile = { x, y }; ch = '.'; }
+        else if (ch === 'F') { fountainTiles.push({ x, y }); ch = '.'; }
         else if (D.ENEMY_DEFS[ch]) { enemySpawns.push({ x, y, code: ch }); ch = '.'; }
         line.push(ch);
       }
       grid.push(line);
     });
+    enemySpawns = enemySpawns.concat(D.EXTRA_ENEMIES || []);
   }
   function isSolidTile(tx, ty) {
     if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return true;
@@ -230,6 +255,7 @@
         if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return true;
         const ch = grid[ty][tx];
         if (SOLID.has(ch) && !(ignoreGaps && ch === '_')) return true;
+        if (G.solidProps.has(tx + ',' + ty)) return true;
       }
     }
     return false;
@@ -241,7 +267,7 @@
     time: 0,
     titleCursor: 0,
     hero: null,
-    player: { x: 0, y: 0, dir: 'down', fx: 0, fy: 1, moving: false,
+    player: { x: 0, y: 0, dir: 'down', fx: 0, fy: 1, moving: false, walkPhase: 0,
       attackAnim: 0, spinAnim: 0, iframe: 0, hurtFlash: 0,
       dashTime: 0, dashFX: 0, dashFY: 1, dashStartX: 0, dashStartY: 0 },
     cd: { attack: 0, fire: 0, spin: 0, heal: 0, elixir: 0, dash: 0 },
@@ -251,7 +277,10 @@
     projectiles: [],
     floats: [],
     drop: null,
-    fountain: { x: 20, y: 22 },
+    fountains: [],
+    lastFountain: { x: 20, y: 22 },
+    props: [],
+    solidProps: new Set(),
     bossDefeated: false,
     abilities: { dash: false, hammer: false },
     brokenRocks: [],
@@ -295,6 +324,25 @@
   function spawnChests() {
     G.chests = D.CHESTS.map((c) => ({ ...c, opened: false }));
   }
+  function setupFountains() {
+    G.fountains = fountainTiles.map((t) => ({ ...t }));
+    if (!G.lastFountain && G.fountains.length) {
+      let best = G.fountains[0];
+      let bd = Infinity;
+      for (const f of G.fountains) {
+        const d = dist(f.x, f.y, spawnPoint.x, spawnPoint.y);
+        if (d < bd) { bd = d; best = f; }
+      }
+      G.lastFountain = { ...best };
+    }
+  }
+  function spawnProps() {
+    G.props = D.PROPS.map((p) => ({ ...p }));
+    const solid = new Set(['barrel', 'crate', 'pillar', 'fence']);
+    G.solidProps = new Set(
+      D.PROPS.filter((p) => solid.has(p.type)).map((p) => p.x + ',' + p.y)
+    );
+  }
   function resetCd() {
     for (const k of Object.keys(G.cd)) G.cd[k] = 0;
   }
@@ -308,7 +356,9 @@
     G.floats = [];
     G.visited = new Set();
     parseMap();
-    G.fountain = { ...fountainTile };
+    G.lastFountain = null;
+    setupFountains();
+    spawnProps();
     spawnEnemies();
     spawnChests();
     resetCd();
@@ -329,7 +379,7 @@
     if (!G.hero) return;
     const data = {
       hero: G.hero,
-      fountain: G.fountain,
+      lastFountain: G.lastFountain,
       bossDefeated: G.bossDefeated,
       drop: G.drop,
       player: { x: G.player.x, y: G.player.y },
@@ -348,7 +398,7 @@
     try { data = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { data = null; }
     if (!data) { newGame(); return; }
     G.hero = data.hero;
-    G.fountain = data.fountain;
+    G.lastFountain = data.lastFountain || null;
     G.bossDefeated = !!data.bossDefeated;
     G.drop = data.drop || null;
     if (G.drop) G.drop.t0 = G.time;
@@ -357,6 +407,8 @@
     G.visited = new Set(data.visited || []);
     parseMap();
     for (const [x, y] of G.brokenRocks) grid[y][x] = '.';
+    setupFountains();
+    spawnProps();
     spawnEnemies();
     spawnChests();
     const opened = data.openedChests || [];
@@ -441,6 +493,8 @@
     if (keys.has('ArrowUp') || keys.has('w')) dy--;
     if (keys.has('ArrowDown') || keys.has('s')) dy++;
     p.moving = !!(dx || dy);
+    if (p.moving) p.walkPhase += dt;
+    else p.walkPhase = 0;
     if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
     if (dx || dy) {
       const len = Math.hypot(dx, dy) || 1;
@@ -725,7 +779,12 @@
 
   // ---------- interaction ----------
   function nearFountain() {
-    return dist(G.player.x + 8, G.player.y + 8, center(G.fountain.x), center(G.fountain.y)) < 24;
+    const p = G.player;
+    return G.fountains.find((f) => dist(p.x + 8, p.y + 8, center(f.x), center(f.y)) < 24) || null;
+  }
+  function nearSign() {
+    const p = G.player;
+    return G.props.find((pr) => pr.type === 'sign' && dist(p.x + 8, p.y + 8, center(pr.x), center(pr.y)) < 20) || null;
   }
   function nearChest() {
     const p = G.player;
@@ -759,9 +818,16 @@
     updateHUD();
   }
   function interact() {
-    if (nearFountain()) {
+    const f = nearFountain();
+    if (f) {
       G.mode = 'fountain';
-      G.menu = { cursor: 0, msg: '' };
+      G.menu = { cursor: 0, msg: '', fountain: f };
+      Sound.confirm();
+      return;
+    }
+    const sign = nearSign();
+    if (sign) {
+      toast(sign.text);
       Sound.confirm();
       return;
     }
@@ -773,6 +839,7 @@
     if (m.cursor === 0) {
       h.hp = h.maxHp;
       h.mp = h.maxMp;
+      G.lastFountain = { ...m.fountain };
       spawnEnemies();
       save();
       G.mode = 'explore';
@@ -821,8 +888,8 @@
     const h = G.hero;
     h.hp = h.maxHp;
     h.mp = h.maxMp;
-    G.player.x = G.fountain.x * TILE;
-    G.player.y = G.fountain.y * TILE;
+    G.player.x = G.lastFountain.x * TILE;
+    G.player.y = G.lastFountain.y * TILE;
     G.player.dashTime = 0;
     G.player.iframe = 0;
     spawnEnemies();
@@ -948,14 +1015,14 @@
     ctx.fillText(str, x, y);
   }
   function drawTile(ch, tx, ty, sx, sy) {
-    if (ch === '#') ctx.drawImage(tileCache.wall, sx, sy);
+    if (ch === '#') ctx.drawImage((tx * 3 + ty * 7) % 5 === 0 ? tileCache.wallMoss : tileCache.wall, sx, sy);
     else if (ch === '%') ctx.drawImage(tileCache.cracked, sx, sy);
     else if (ch === '_') ctx.drawImage(tileCache.gap, sx, sy);
     else if (ch === '~') ctx.drawImage(tileCache['water' + (Math.floor(G.time * 2 + tx + ty) % 2)], sx, sy);
-    else if (ch === '=') ctx.drawImage(tileCache.floor, sx, sy);
+    else if (ch === '=') ctx.drawImage(tileCache[['floor', 'floor1', 'floor2'][(tx * 3 + ty * 5) % 3]], sx, sy);
     else if (ch === ' ') ctx.drawImage(tileCache.void, sx, sy);
     else {
-      ctx.drawImage(tileCache['grass' + ((tx * 7 + ty * 13) % 3)], sx, sy);
+      ctx.drawImage(tileCache['grass' + ((tx * 7 + ty * 13) % 5)], sx, sy);
       if (ch === 'T') drawSprite('tree', sx, sy);
     }
   }
@@ -984,7 +1051,7 @@
       ctx.fillRect(mx + c.x * s, my + c.y * s, s, s);
     }
     ctx.fillStyle = '#e0653a';
-    ctx.fillRect(mx + G.fountain.x * s, my + G.fountain.y * s, s, s);
+    for (const f of G.fountains) ctx.fillRect(mx + f.x * s, my + f.y * s, s, s);
     for (const e of G.enemies) {
       const ex = Math.floor(e.x / TILE), ey = Math.floor(e.y / TILE);
       if (!G.visited.has(ex + ',' + ey)) continue;
@@ -1076,6 +1143,24 @@
         drawTile(ch, tx, ty, tx * TILE - cam.x, ty * TILE - cam.y);
       }
     }
+    for (const pr of G.props) {
+      if (pr.type !== 'torch' && pr.type !== 'candle') continue;
+      const cx = pr.x * TILE + 8 - cam.x, cy = pr.y * TILE + 8 - cam.y;
+      const r = pr.type === 'torch' ? 48 : 32;
+      const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+      grad.addColorStop(0, 'rgba(232,170,90,0.16)');
+      grad.addColorStop(1, 'rgba(232,170,90,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+    }
+    for (const f of G.fountains) {
+      const cx = f.x * TILE + 8 - cam.x, cy = f.y * TILE + 8 - cam.y;
+      const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, 40);
+      grad.addColorStop(0, 'rgba(120,170,220,0.10)');
+      grad.addColorStop(1, 'rgba(120,170,220,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(cx - 40, cy - 40, 80, 80);
+    }
     if (G.drop) {
       const pulse = 0.5 + 0.5 * Math.sin(G.time * 4);
       ctx.fillStyle = `rgba(224,101,58,${(0.3 + pulse * 0.5).toFixed(2)})`;
@@ -1088,10 +1173,18 @@
       drawSprite('chest', c.x * TILE - cam.x, c.y * TILE - cam.y);
       ctx.globalAlpha = 1;
     }
-    drawSprite(Math.floor(G.time * 3) % 2 ? 'fountainB' : 'fountainA', G.fountain.x * TILE - cam.x, G.fountain.y * TILE - cam.y);
+    for (const f of G.fountains) {
+      drawSprite(Math.floor(G.time * 3) % 2 ? 'fountainB' : 'fountainA', f.x * TILE - cam.x, f.y * TILE - cam.y);
+    }
+    for (const pr of G.props) {
+      let name = pr.type;
+      if (pr.type === 'torch') name = Math.floor(G.time * 6) % 2 ? 'torchB' : 'torchA';
+      drawSprite(name, pr.x * TILE - cam.x, pr.y * TILE - cam.y);
+    }
     for (const e of G.enemies) {
       if (e.hurtFlash > 0) ctx.globalAlpha = 0.5;
-      drawSprite(e.def.sprite, e.x - cam.x, e.y - cam.y);
+      const bob = Math.round(Math.sin(G.time * 3 + e.x * 0.1));
+      drawSprite(e.def.sprite, e.x - cam.x, e.y - cam.y + bob);
       ctx.globalAlpha = 1;
       if (e.hp < e.maxHp) {
         ctx.fillStyle = '#3a2430';
@@ -1119,7 +1212,8 @@
       ctx.fillRect(pr.x - cam.x - 1, pr.y - cam.y - 1, 2, 2);
     }
     ctx.globalAlpha = p.iframe > 0 && Math.sin(G.time * 40) > 0 ? 0.4 : 1;
-    const pname = p.dir === 'up' ? 'heroUp' : 'heroDown';
+    let pname = p.dir === 'up' ? 'heroUp' : 'heroDown';
+    if (p.moving && Math.floor(p.walkPhase / 0.15) % 2 === 1) pname += '2';
     drawSprite(pname, p.x - cam.x, p.y - cam.y, 1, p.dir === 'left');
     ctx.globalAlpha = 1;
     if (p.attackAnim > 0) {
@@ -1144,9 +1238,21 @@
       ctx.globalAlpha = 1;
     }
     ctx.restore();
+    for (let i = 0; i < 24; i++) {
+      const dx = (i * 97 + G.time * (6 + (i % 3) * 4)) % W;
+      const dy = (i * 53 + Math.sin(G.time * 0.7 + i) * 12 + G.time * 4) % H;
+      ctx.fillStyle = 'rgba(180,170,150,0.18)';
+      ctx.fillRect(dx, dy, 1, 1);
+    }
+    const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(0,0,0,0.35)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, W, H);
     if (G.mode === 'explore') renderMinimap();
     if (G.mode === 'explore') {
       if (nearFountain()) text('Enter — фонтан', W / 2, 8, { size: 10, align: 'center', color: '#e8c95a' });
+      else if (nearSign()) text('Enter — прочитать', W / 2, 8, { size: 10, align: 'center', color: '#e8c95a' });
       else if (nearChest()) text('Enter — сундук', W / 2, 8, { size: 10, align: 'center', color: '#e8c95a' });
     }
     if (G.toast) {
@@ -1233,6 +1339,7 @@
   window.PEPEL = {
     G, update, render, onKeyDown, onKeyUp,
     newGame, loadGame, save, spawnEnemies, spawnChests, parseMap,
+    setupFountains, spawnProps,
     heroAtk, countItem,
   };
 })();
