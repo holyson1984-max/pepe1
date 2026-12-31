@@ -178,6 +178,28 @@
     }
     return c;
   }
+  const shadowCache = {};
+  function getShadow(w, h) {
+    const key = w + 'x' + h;
+    if (shadowCache[key]) return shadowCache[key];
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgba(0,0,0,0.28)';
+    const cx = w / 2, cy = h / 2;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const dx = (x + 0.5 - cx) / (w / 2), dy = (y + 0.5 - cy) / (h / 2);
+        if (dx * dx + dy * dy <= 1) g.fillRect(x, y, 1, 1);
+      }
+    }
+    shadowCache[key] = c;
+    return c;
+  }
+  function drawShadow(x, y, w, h) {
+    ctx.drawImage(getShadow(w, h), Math.round(x), Math.round(y));
+  }
   const buildingCache = {};
   function makeHouse() {
     const c = document.createElement('canvas');
@@ -570,7 +592,7 @@
   }
   function spawnProps() {
     G.props = D.PROPS.map((p) => ({ ...p }));
-    const solid = new Set(['barrel', 'crate', 'pillar', 'fence', 'house', 'barn', 'stall', 'well']);
+    const solid = new Set(['barrel', 'crate', 'pillar', 'fence', 'house', 'barn', 'stall', 'well', 'statue']);
     G.solidProps = new Set();
     for (const p of D.PROPS) {
       if (!solid.has(p.type)) continue;
@@ -1403,12 +1425,17 @@
       }
     }
     for (const pr of G.props) {
-      if (pr.type !== 'torch' && pr.type !== 'candle') continue;
+      if (!['torch', 'candle', 'crystal'].includes(pr.type)) continue;
       const cx = pr.x * TILE + 8 - cam.x, cy = pr.y * TILE + 8 - cam.y;
       const r = pr.type === 'torch' ? 48 : 32;
       const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-      grad.addColorStop(0, 'rgba(232,170,90,0.16)');
-      grad.addColorStop(1, 'rgba(232,170,90,0)');
+      if (pr.type === 'crystal') {
+        grad.addColorStop(0, 'rgba(176,106,176,0.20)');
+        grad.addColorStop(1, 'rgba(176,106,176,0)');
+      } else {
+        grad.addColorStop(0, 'rgba(232,170,90,0.16)');
+        grad.addColorStop(1, 'rgba(232,170,90,0)');
+      }
       ctx.fillStyle = grad;
       ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
     }
@@ -1420,6 +1447,19 @@
       ctx.fillStyle = grad;
       ctx.fillRect(cx - 40, cy - 40, 80, 80);
     }
+    for (const pr of G.props) {
+      if (['barrel', 'crate', 'grave', 'bones', 'sign', 'pillar', 'fence', 'mushroom', 'rubble', 'statue'].includes(pr.type)) {
+        drawShadow(pr.x * TILE - cam.x + 1, pr.y * TILE - cam.y + 12, 14, 5);
+      }
+      if (pr.type === 'npc') drawShadow(pr.x * TILE - cam.x - 2, pr.y * TILE - cam.y + 12, 20, 6);
+    }
+    for (const c of G.chests) drawShadow(c.x * TILE - cam.x + 1, c.y * TILE - cam.y + 12, 14, 5);
+    for (const f of G.fountains) drawShadow(f.x * TILE - cam.x, f.y * TILE - cam.y + 12, 16, 6);
+    for (const e of G.enemies) {
+      const bob = Math.round(Math.sin(G.time * 3 + e.x * 0.1));
+      drawShadow(e.x - cam.x - 2, e.y - cam.y + 12 + bob, 20, 6);
+    }
+    drawShadow(G.player.x - cam.x - 2, G.player.y - cam.y + 12, 20, 6);
     if (G.drop) {
       const pulse = 0.5 + 0.5 * Math.sin(G.time * 4);
       ctx.fillStyle = `rgba(224,101,58,${(0.3 + pulse * 0.5).toFixed(2)})`;
