@@ -568,6 +568,38 @@
     px(13, 11, 1, 2, '#d8d2b0');
     return c;
   }
+  function makeGolem() {
+    const c = document.createElement('canvas');
+    c.width = 32; c.height = 32;
+    const g = c.getContext('2d');
+    const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+    px(8, 25, 6, 7, '#4a4a52');
+    px(18, 25, 6, 7, '#4a4a52');
+    px(7, 31, 7, 1, '#14121c');
+    px(18, 31, 7, 1, '#14121c');
+    for (let y = 10; y < 26; y++) {
+      const half = 8 + Math.round((y - 10) / 16 * 2);
+      const x0 = 16 - half, x1 = 16 + half;
+      px(x0, y, x1 - x0, 1, '#6a6a72');
+      px(x0, y, 2, 1, '#8a8a96');
+      px(x1 - 2, y, 2, 1, '#4a4a52');
+    }
+    px(12, 14, 1, 6, '#4a4a52');
+    px(19, 18, 1, 5, '#4a4a52');
+    px(2, 12, 5, 12, '#6a6a72');
+    px(25, 12, 5, 12, '#6a6a72');
+    px(2, 12, 2, 12, '#8a8a96');
+    px(29, 12, 2, 12, '#4a4a52');
+    px(1, 22, 6, 4, '#4a4a52');
+    px(25, 22, 6, 4, '#4a4a52');
+    px(11, 2, 10, 8, '#6a6a72');
+    px(12, 1, 8, 2, '#6a6a72');
+    px(12, 4, 8, 4, '#4a4a52');
+    px(13, 5, 2, 2, '#29b6f6');
+    px(17, 5, 2, 2, '#29b6f6');
+    px(11, 2, 2, 8, '#8a8a96');
+    return c;
+  }
   const enemyCache = {};
   function getEnemySprite(e) {
     const key = e.def.key;
@@ -576,6 +608,7 @@
       else if (key === 'hound') enemyCache[key] = makeHound();
       else if (key === 'slime') enemyCache[key] = makeSlime();
       else if (key === 'bat') enemyCache[key] = makeBat();
+      else if (key === 'golem') enemyCache[key] = makeGolem();
       else enemyCache[key] = makeWarden();
     }
     return enemyCache[key];

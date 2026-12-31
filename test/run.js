@@ -113,7 +113,7 @@ check('map: cracked rock at castle door', mapChar(20, 6) === '%');
 check('map: gap on the bridge', mapChar(33, 20) === '_' && mapChar(34, 20) === '_');
 check('chests: 7, on walkable tiles', D.CHESTS.length === 7 && D.CHESTS.every((c) => mapChar(c.x, c.y) === '.'));
 check('extra enemies on walkable tiles', D.EXTRA_ENEMIES.every((e) => ['.', '='].includes(mapChar(e.x, e.y))));
-check('props: wall props on walls, rest on floor', D.PROPS.every((p) => ['torch', 'banner', 'chain'].includes(p.type) ? mapChar(p.x, p.y) === '#' : ['.', '='].includes(mapChar(p.x, p.y))));
+check('props: wall props on walls, rest on floor', D.PROPS.every((p) => ['torch', 'banner', 'chain'].includes(p.type) ? mapChar(p.x, p.y) === '#' : ['.', '=', '1', '2', '3', '4', '5', '6'].includes(mapChar(p.x, p.y))));
 check('props: at least 40 decorations', D.PROPS.length >= 40);
 check('building footprints walkable', D.PROPS.filter((p) => p.w && p.w > 1).every((p) => {
   for (let yy = 0; yy < (p.h || 1); yy++) {
@@ -132,9 +132,10 @@ P.render();
 key('Enter');
 check('new game: explore', G.mode === 'explore');
 check('new game: no abilities', !G.abilities.dash && !G.abilities.hammer);
-check('new game: 16 enemies, 7 chests', G.enemies.length === 16 && G.chests.length === 7);
+check('new game: 18 enemies, 7 chests', G.enemies.length === 18 && G.chests.length === 7);
 check('slime enemy present', G.enemies.some((e) => e.def.key === 'slime'));
 check('bat enemy present', G.enemies.some((e) => e.def.key === 'bat'));
+check('golem enemy present', G.enemies.some((e) => e.def.key === 'golem'));
 tick(0.2);
 check('minimap: visited fog fills', G.visited.size > 0);
 

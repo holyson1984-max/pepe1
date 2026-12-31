@@ -642,6 +642,7 @@ window.PEPEL_DATA = (() => {
     '3': { key: 'warden', name: 'Страж Пепла', hp: 60, atk: 8, def: 3, souls: 80, speed: 24, chase: 5, range: 20, windup: 0.6, cd: 1.8, sprite: 'warden', boss: true },
     '4': { key: 'slime', name: 'Слизень', hp: 8, atk: 3, def: 0, souls: 6, speed: 20, chase: 4, range: 14, windup: 0.6, cd: 1.8, sprite: 'slime' },
     '5': { key: 'bat', name: 'Летучая тень', hp: 6, atk: 4, def: 0, souls: 8, speed: 55, chase: 7, range: 14, windup: 0.25, cd: 1.0, sprite: 'bat' },
+    '6': { key: 'golem', name: 'Каменный голем', hp: 30, atk: 6, def: 4, souls: 25, speed: 14, chase: 3, range: 18, windup: 0.8, cd: 2.0, sprite: 'golem' },
   };
 
   const RARITIES = {
@@ -677,6 +678,8 @@ window.PEPEL_DATA = (() => {
     { x: 14, y: 19, code: '4' },
     { x: 22, y: 3, code: '5' },
     { x: 15, y: 10, code: '5' },
+    { x: 23, y: 4, code: '6' },
+    { x: 37, y: 26, code: '6' },
   ];
 
   const PROPS = [
@@ -796,6 +799,16 @@ window.PEPEL_DATA = (() => {
     { type: 'brazier', x: 31, y: 20 },
     { type: 'lantern', x: 19, y: 24 },
     { type: 'npc', x: 15, y: 25, variant: 1, text: 'Кузнец: молот пепла разрушает скалы.' },
+    { type: 'statue', x: 22, y: 5 },
+    { type: 'crystal', x: 19, y: 2 },
+    { type: 'banner', x: 25, y: 2 },
+    { type: 'banner', x: 15, y: 5 },
+    { type: 'chain', x: 19, y: 1 },
+    { type: 'chain', x: 21, y: 1 },
+    { type: 'carpet', x: 19, y: 3 },
+    { type: 'carpet', x: 21, y: 3 },
+    { type: 'fence', x: 0, y: 13 },
+    { type: 'fence', x: 0, y: 14 },
   ];
 
   return {
