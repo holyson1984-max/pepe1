@@ -35,6 +35,8 @@ global.requestAnimationFrame = () => 0;
 
 const root = path.join(__dirname, '..');
 eval(fs.readFileSync(path.join(root, 'js', 'data.js'), 'utf8'));
+eval(fs.readFileSync(path.join(root, 'js', 'art.js'), 'utf8'));
+eval(fs.readFileSync(path.join(root, 'js', 'characters.js'), 'utf8'));
 eval(fs.readFileSync(path.join(root, 'js', 'game.js'), 'utf8'));
 
 const D = window.PEPEL_DATA;
@@ -105,16 +107,24 @@ for (const [name, s] of Object.entries(D.sprites)) {
 }
 check('map: 30 rows', D.MAP_RAW.length === 30);
 check('map: 40 cols each', D.MAP_RAW.every((r) => r.replace(/ /g, '').length === 40));
-const allowed = new Set(['.', '#', '%', 'T', '~', '_', '=', 'S', 'F', '1', '2', '3']);
+const allowed = new Set(['.', ',', '#', '%', 'T', '~', '_', '=', 'S', 'F', '1', '2', '3']);
 const mapChars = new Set(D.MAP_RAW.join('').replace(/ /g, '').split(''));
 check('map: only known chars', [...mapChars].every((c) => allowed.has(c)));
-check('map: one S and two F', D.MAP_RAW.join('').split('S').length - 1 === 1 && D.MAP_RAW.join('').split('F').length - 1 === 2);
+check('map: one S and three F', D.MAP_RAW.join('').split('S').length - 1 === 1 && D.MAP_RAW.join('').split('F').length - 1 === 3);
 check('map: cracked rock at castle door', mapChar(20, 6) === '%');
 check('map: gap on the bridge', mapChar(33, 20) === '_' && mapChar(34, 20) === '_');
-check('chests: 6, on walkable tiles', D.CHESTS.length === 6 && D.CHESTS.every((c) => mapChar(c.x, c.y) === '.'));
-check('extra enemies on walkable tiles', D.EXTRA_ENEMIES.every((e) => mapChar(e.x, e.y) === '.'));
-check('props: torches on walls, rest on floor', D.PROPS.every((p) => p.type === 'torch' ? mapChar(p.x, p.y) === '#' : ['.', '='].includes(mapChar(p.x, p.y))));
+check('chests: 7, on walkable tiles', D.CHESTS.length === 7 && D.CHESTS.every((c) => mapChar(c.x, c.y) === '.'));
+check('extra enemies on walkable tiles', D.EXTRA_ENEMIES.every((e) => ['.', '='].includes(mapChar(e.x, e.y))));
+check('props: wall props on walls, rest on floor', D.PROPS.every((p) => ['torch', 'banner', 'chain'].includes(p.type) ? mapChar(p.x, p.y) === '#' : ['.', '=', '1', '2', '3', '4', '5', '6'].includes(mapChar(p.x, p.y))));
 check('props: at least 40 decorations', D.PROPS.length >= 40);
+check('building footprints walkable', D.PROPS.filter((p) => p.w && p.w > 1).every((p) => {
+  for (let yy = 0; yy < (p.h || 1); yy++) {
+    for (let xx = 0; xx < p.w; xx++) {
+      if (!['.', '='].includes(mapChar(p.x + xx, p.y + yy))) return false;
+    }
+  }
+  return true;
+}));
 check('weapon rarities assigned', D.ITEM_DEFS.rusty.rarity === 'common' && D.ITEM_DEFS.blade.rarity === 'rare' && D.ITEM_DEFS.axe.rarity === 'epic');
 check('rarity names and colors', D.RARITIES.common.name === 'Обычное' && D.RARITIES.rare.name === 'Редкое' && D.RARITIES.epic.name === 'Эпическое' && !!D.RARITIES.epic.color);
 
@@ -124,7 +134,10 @@ P.render();
 key('Enter');
 check('new game: explore', G.mode === 'explore');
 check('new game: no abilities', !G.abilities.dash && !G.abilities.hammer);
-check('new game: 12 enemies, 6 chests', G.enemies.length === 12 && G.chests.length === 6);
+check('new game: 18 enemies, 7 chests', G.enemies.length === 18 && G.chests.length === 7);
+check('slime enemy present', G.enemies.some((e) => e.def.key === 'slime'));
+check('bat enemy present', G.enemies.some((e) => e.def.key === 'bat'));
+check('golem enemy present', G.enemies.some((e) => e.def.key === 'golem'));
 tick(0.2);
 check('minimap: visited fog fills', G.visited.size > 0);
 
@@ -370,8 +383,8 @@ check('inventory and equipment persist', P.heroAtk() === 8 && countOf('blade') =
 
 // ---------- world content ----------
 resetWorld();
-check('props spawned', G.props.length === D.PROPS.length && G.props.length >= 40);
-check('two fountains', G.fountains.length === 2);
+check('props spawned', G.props.length >= D.PROPS.length && G.props.length >= 40);
+check('three fountains', G.fountains.length === 3);
 const sign = G.props.find((p) => p.type === 'sign');
 G.player.x = sign.x * 16;
 G.player.y = sign.y * 16;
@@ -388,6 +401,16 @@ G.player.y = north.y * 16;
 key('Enter');
 key('Enter');
 check('north fountain becomes checkpoint', G.lastFountain.x === 20 && G.lastFountain.y === 8);
+resetWorld();
+check('village buildings are solid', G.solidProps.has('5,21') && G.solidProps.has('27,25') && G.solidProps.has('12,21') && G.solidProps.has('27,21') && G.solidProps.has('36,21'));
+check('obelisk is solid', G.solidProps.has('9,9'));
+check('windmill is solid', G.solidProps.has('6,26'));
+check('cabin is solid', G.solidProps.has('1,21'));
+const npc = G.props.find((p) => p.type === 'npc');
+G.player.x = npc.x * 16;
+G.player.y = npc.y * 16;
+key('Enter');
+check('npc dialogue', G.mode === 'explore' && G.toast && G.toast.text.includes('путник'));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
