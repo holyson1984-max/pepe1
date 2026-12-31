@@ -108,7 +108,7 @@ check('map: 40 cols each', D.MAP_RAW.every((r) => r.replace(/ /g, '').length ===
 const allowed = new Set(['.', ',', '#', '%', 'T', '~', '_', '=', 'S', 'F', '1', '2', '3']);
 const mapChars = new Set(D.MAP_RAW.join('').replace(/ /g, '').split(''));
 check('map: only known chars', [...mapChars].every((c) => allowed.has(c)));
-check('map: one S and two F', D.MAP_RAW.join('').split('S').length - 1 === 1 && D.MAP_RAW.join('').split('F').length - 1 === 2);
+check('map: one S and three F', D.MAP_RAW.join('').split('S').length - 1 === 1 && D.MAP_RAW.join('').split('F').length - 1 === 3);
 check('map: cracked rock at castle door', mapChar(20, 6) === '%');
 check('map: gap on the bridge', mapChar(33, 20) === '_' && mapChar(34, 20) === '_');
 check('chests: 7, on walkable tiles', D.CHESTS.length === 7 && D.CHESTS.every((c) => mapChar(c.x, c.y) === '.'));
@@ -382,7 +382,7 @@ check('inventory and equipment persist', P.heroAtk() === 8 && countOf('blade') =
 // ---------- world content ----------
 resetWorld();
 check('props spawned', G.props.length === D.PROPS.length && G.props.length >= 40);
-check('two fountains', G.fountains.length === 2);
+check('three fountains', G.fountains.length === 3);
 const sign = G.props.find((p) => p.type === 'sign');
 G.player.x = sign.x * 16;
 G.player.y = sign.y * 16;
