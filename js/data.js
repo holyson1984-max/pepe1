@@ -665,6 +665,7 @@ window.PEPEL_DATA = (() => {
     { id: 'cache', x: 38, y: 24, contents: { souls: 30, item: 'elixir', n: 2 } },
     { id: 'west_cache', x: 8, y: 13, contents: { item: 'elixir', n: 2 } },
     { id: 'east_cache', x: 38, y: 18, contents: { souls: 25 } },
+    { id: 'forest_cache', x: 2, y: 13, contents: { souls: 20 } },
   ];
 
   const EXTRA_ENEMIES = [
@@ -789,6 +790,12 @@ window.PEPEL_DATA = (() => {
     { type: 'pebbles', x: 39, y: 17 },
     { type: 'mushroom', x: 36, y: 20 },
     { type: 'bush', x: 39, y: 25 },
+    { type: 'cabin', x: 1, y: 21, w: 2, h: 2 },
+    { type: 'statue', x: 18, y: 21 },
+    { type: 'crystal', x: 4, y: 16 },
+    { type: 'brazier', x: 31, y: 20 },
+    { type: 'lantern', x: 19, y: 24 },
+    { type: 'npc', x: 15, y: 25, variant: 1, text: 'Кузнец: молот пепла разрушает скалы.' },
   ];
 
   return {

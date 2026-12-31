@@ -818,6 +818,30 @@
     p12(15, 21, 8, 2, '#26232f');
     propCache.forge = c12;
   }
+  function makeCabin() {
+    const c = document.createElement('canvas');
+    c.width = 32; c.height = 40;
+    const g = c.getContext('2d');
+    const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+    px(2, 34, 28, 5, 'rgba(0,0,0,0.20)');
+    px(4, 16, 24, 20, '#8d5a3b');
+    for (let x = 6; x < 28; x += 5) {
+      px(x, 16, 3, 20, '#a06a43');
+      px(x + 3, 16, 1, 20, '#6b4226');
+    }
+    for (let y = 2; y < 18; y++) {
+      const half = 3 + (y - 2) * 1.1;
+      const x0 = Math.round(16 - half), x1 = Math.round(16 + half);
+      px(x0, y, x1 - x0, 1, y % 4 === 0 ? '#a07830' : '#c29b4a');
+      px(x0 + 1, y, 2, 1, '#e6c988');
+    }
+    px(2, 16, 28, 2, '#7a5a20');
+    px(12, 24, 8, 12, '#4e342e');
+    px(13, 25, 6, 10, '#6b4226');
+    px(6, 20, 6, 5, '#3e2723');
+    px(7, 21, 4, 3, '#ffd54f');
+    return c;
+  }
   function prepareBuildings() {
     buildingCache.house = makeHouse(1);
     buildingCache.house2 = makeHouse(2);
@@ -826,6 +850,7 @@
     buildingCache.well = makeWell();
     buildingCache.clothesline = makeClothesline();
     buildingCache.tower = makeTower();
+    buildingCache.cabin = makeCabin();
   }
   function buildTiles() {
     for (let v = 0; v < 5; v++) {
@@ -1052,7 +1077,7 @@
   }
   function spawnProps() {
     G.props = D.PROPS.map((p) => ({ ...p }));
-    const solid = new Set(['barrel', 'crate', 'pillar', 'fence', 'house', 'house2', 'barn', 'stall', 'well', 'statue', 'tower', 'obelisk', 'ruin', 'windmill', 'forge']);
+    const solid = new Set(['barrel', 'crate', 'pillar', 'fence', 'house', 'house2', 'barn', 'stall', 'well', 'statue', 'tower', 'obelisk', 'ruin', 'windmill', 'forge', 'cabin']);
     G.solidProps = new Set();
     for (const p of D.PROPS) {
       if (!solid.has(p.type)) continue;
