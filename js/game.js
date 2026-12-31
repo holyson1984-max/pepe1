@@ -391,50 +391,107 @@
     return c;
   }
   const heroCache = {};
-  function getHeroSprite(dir, frame) {
-    const key = dir + frame;
+  function getHeroSprite(dir, frame, attack) {
+    const key = dir + frame + (attack ? 'a' : '');
     if (heroCache[key]) return heroCache[key];
     const c = document.createElement('canvas');
-    c.width = 24; c.height = 24;
+    c.width = 28; c.height = 28;
     const g = c.getContext('2d');
     const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
-    const bob = frame ? 1 : 0;
-    const legY = 19 - bob;
-    px(7, legY, 4, 4, '#35322c');
-    px(13, legY, 4, 4, '#35322c');
-    px(6, 22 - bob, 5, 2, '#14121c');
-    px(13, 22 - bob, 5, 2, '#14121c');
-    if (frame) {
-      px(9, legY, 3, 4, '#35322c');
-      px(12, legY, 3, 4, '#35322c');
+    const step = frame % 2;
+    const bob = frame === 1 || frame === 3 ? 1 : 0;
+    if (dir === 'side') {
+      px(9, 20 - bob, 4, 5, '#35322c');
+      px(15, 20 - bob, 4, 5, '#35322c');
+      if (step) { px(8, 20 - bob, 4, 5, '#35322c'); px(16, 20 - bob, 4, 5, '#35322c'); }
+      px(8, 25 - bob, 5, 2, '#14121c');
+      px(15, 25 - bob, 5, 2, '#14121c');
+      px(8, 25 - bob, 5, 1, '#4a453c');
+      px(15, 25 - bob, 5, 1, '#4a453c');
+    } else {
+      px(9, 20 - bob, 4, 5, '#35322c');
+      px(15, 20 - bob, 4, 5, '#35322c');
+      if (step) { px(8, 20 - bob, 4, 5, '#35322c'); px(16, 20 - bob, 4, 5, '#35322c'); }
+      px(7, 25 - bob, 5, 2, '#14121c');
+      px(16, 25 - bob, 5, 2, '#14121c');
+      px(7, 25 - bob, 5, 1, '#4a453c');
+      px(16, 25 - bob, 5, 1, '#4a453c');
     }
-    for (let y = 9; y < 20; y++) {
-      const t = (y - 9) / 11;
-      const half = 5 + Math.round(t * 2);
-      const x0 = 12 - half, x1 = 12 + half;
+    const center = dir === 'side' ? 13 : 14;
+    for (let y = 10; y < 21; y++) {
+      const t = (y - 10) / 11;
+      const half = 6 + Math.round(t * 2);
+      const x0 = center - half, x1 = center + half;
       px(x0, y - bob, x1 - x0, 1, '#7a7f8c');
       px(x0, y - bob, 2, 1, '#aab0bd');
       px(x1 - 2, y - bob, 2, 1, '#4b505c');
+      if (y % 4 === 0) px(x0 + 3, y - bob, 1, 1, '#4b505c');
     }
-    px(6, 16 - bob, 12, 2, '#5a4632');
-    px(11, 16 - bob, 2, 2, '#8a6a3a');
-    px(7, 2 - bob, 10, 8, '#26232f');
-    px(8, 1 - bob, 8, 2, '#26232f');
-    px(8, 3 - bob, 8, 5, '#3a3547');
+    px(center - 7, 17 - bob, 14, 2, '#5a4632');
+    px(center - 1, 17 - bob, 2, 2, '#8a6a3a');
+    px(center + 4, 18 - bob, 3, 3, '#6b4a2a');
+    px(center - 9, 12 - bob, 3, 7, '#7a7f8c');
+    px(center + 6, 12 - bob, 3, 7, '#7a7f8c');
+    px(center - 9, 12 - bob, 1, 7, '#aab0bd');
+    px(center + 8, 12 - bob, 1, 7, '#4b505c');
+    px(center - 9, 18 - bob, 3, 2, '#c9a27e');
+    px(center + 6, 18 - bob, 3, 2, '#c9a27e');
+    px(center - 6, 2 - bob, 12, 9, '#26232f');
+    px(center - 5, 1 - bob, 10, 2, '#26232f');
+    px(center - 5, 3 - bob, 10, 6, '#3a3547');
+    px(center - 6, 2 - bob, 2, 9, '#3a3547');
+    px(center + 4, 2 - bob, 2, 9, '#14121c');
     if (dir === 'down') {
-      px(9, 5 - bob, 6, 4, '#c9a27e');
-      px(10, 6 - bob, 1, 1, '#14121c');
-      px(13, 6 - bob, 1, 1, '#14121c');
-      px(9, 5 - bob, 6, 1, '#e0bd97');
+      px(center - 4, 6 - bob, 8, 5, '#c9a27e');
+      px(center - 4, 6 - bob, 8, 1, '#e0bd97');
+      px(center - 3, 8 - bob, 1, 1, '#14121c');
+      px(center + 2, 8 - bob, 1, 1, '#14121c');
+      px(center - 1, 9 - bob, 2, 1, '#a08060');
+      px(center - 2, 11 - bob, 4, 2, '#8a6a3a');
+      px(center + 9, 12 - bob, 2, 10, '#c3cad6');
+      px(center + 9, 12 - bob, 1, 10, '#e8eef5');
+      px(center + 8, 20 - bob, 4, 2, '#8a6a3a');
+      px(center + 10, 22 - bob, 1, 3, '#5a4632');
+      if (attack) {
+        px(center - 1, 12 - bob, 2, 12, '#c3cad6');
+        px(center - 1, 12 - bob, 1, 12, '#e8eef5');
+        px(center - 2, 11 - bob, 4, 2, '#8a6a3a');
+      }
+    } else if (dir === 'up') {
+      px(center - 5, 3 - bob, 10, 7, '#26232f');
+      px(center - 5, 3 - bob, 2, 7, '#3a3547');
+      px(center + 3, 3 - bob, 2, 7, '#14121c');
+      px(center - 4, 4 - bob, 8, 1, '#3a3547');
+      px(center - 4, 13 - bob, 1, 2, '#4b505c');
+      px(center + 2, 16 - bob, 1, 2, '#4b505c');
+      px(center + 6, 6 - bob, 2, 12, '#c3cad6');
+      px(center + 6, 6 - bob, 1, 12, '#e8eef5');
+      px(center + 5, 16 - bob, 4, 2, '#8a6a3a');
+      if (attack) {
+        px(center - 1, 2 - bob, 2, 10, '#c3cad6');
+        px(center - 1, 2 - bob, 1, 10, '#e8eef5');
+      }
     } else {
-      px(8, 3 - bob, 8, 6, '#26232f');
-      px(9, 4 - bob, 6, 2, '#3a3547');
+      px(center - 4, 3 - bob, 9, 7, '#26232f');
+      px(center - 3, 2 - bob, 8, 2, '#26232f');
+      px(center - 4, 3 - bob, 2, 7, '#3a3547');
+      px(center + 3, 2 - bob, 2, 9, '#14121c');
+      px(center + 3, 6 - bob, 5, 5, '#c9a27e');
+      px(center + 7, 8 - bob, 2, 2, '#c9a27e');
+      px(center + 3, 6 - bob, 5, 1, '#e0bd97');
+      px(center + 4, 7 - bob, 1, 1, '#14121c');
+      px(center - 9, 12 - bob, 3, 8, '#4b505c');
+      px(center - 9, 12 - bob, 1, 8, '#7a7f8c');
+      px(center - 8, 8 - bob, 2, 12, '#c3cad6');
+      px(center - 8, 8 - bob, 1, 12, '#e8eef5');
+      px(center - 9, 18 - bob, 4, 2, '#8a6a3a');
+      if (attack) {
+        px(center + 6, 14 - bob, 8, 2, '#c3cad6');
+        px(center + 6, 14 - bob, 8, 1, '#e8eef5');
+        px(center + 5, 13 - bob, 2, 4, '#8a6a3a');
+        px(center + 6, 12 - bob, 4, 3, '#c9a27e');
+      }
     }
-    px(7, 2 - bob, 1, 8, '#3a3547');
-    px(19, 10 - bob, 2, 9, '#c3cad6');
-    px(19, 10 - bob, 1, 9, '#e8eef5');
-    px(18, 17 - bob, 4, 2, '#8a6a3a');
-    px(20, 19 - bob, 1, 3, '#5a4632');
     heroCache[key] = c;
     return c;
   }
@@ -2049,8 +2106,9 @@
       ctx.fillRect(pr.x - cam.x - 1, pr.y - cam.y - 1, 2, 2);
     }
     ctx.globalAlpha = p.iframe > 0 && Math.sin(G.time * 40) > 0 ? 0.4 : 1;
-    const heroFrame = p.moving && Math.floor(p.walkPhase / 0.15) % 2 === 1 ? 1 : 0;
-    const heroImg = getHeroSprite(p.dir === 'up' ? 'up' : 'down', heroFrame);
+    const heroDir = p.dir === 'up' ? 'up' : (p.dir === 'left' || p.dir === 'right' ? 'side' : 'down');
+    const heroFrame = p.moving ? Math.floor(p.walkPhase / 0.12) % 4 : 0;
+    const heroImg = getHeroSprite(heroDir, heroFrame, p.attackAnim > 0);
     const heroOX = (heroImg.width - 16) / 2, heroOY = heroImg.height - 16;
     const heroDX = Math.round(p.x - cam.x - heroOX), heroDY = Math.round(p.y - cam.y - heroOY);
     if (p.dir === 'left') {
