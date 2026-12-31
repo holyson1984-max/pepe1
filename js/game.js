@@ -178,6 +178,173 @@
     }
     return c;
   }
+  const buildingCache = {};
+  function makeHouse() {
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 56;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgba(0,0,0,0.20)';
+    g.fillRect(4, 50, 56, 6);
+    g.fillStyle = '#8d5a3b';
+    g.fillRect(6, 22, 52, 30);
+    for (let x = 8; x < 58; x += 6) {
+      g.fillStyle = '#a06a43';
+      g.fillRect(x, 22, 3, 30);
+      g.fillStyle = '#6b4226';
+      g.fillRect(x + 3, 22, 1, 30);
+    }
+    g.fillStyle = '#9e9e9e';
+    g.fillRect(4, 46, 56, 8);
+    g.fillStyle = '#7a7a7a';
+    for (let x = 6; x < 58; x += 8) g.fillRect(x, 48, 4, 4);
+    for (let y = 0; y < 24; y++) {
+      const half = 4 + y * 1.2;
+      const x0 = Math.round(32 - half), x1 = Math.round(32 + half);
+      g.fillStyle = y % 6 === 0 ? '#a83c3c' : '#c0504d';
+      g.fillRect(x0, y, x1 - x0, 1);
+      g.fillStyle = '#e07a7a';
+      g.fillRect(x0 + 2, y, 3, 1);
+    }
+    g.fillStyle = '#7e2d2d';
+    g.fillRect(2, 22, 60, 3);
+    g.fillStyle = '#3a2e22';
+    g.fillRect(29, 8, 6, 6);
+    g.fillStyle = '#d8d2b0';
+    g.fillRect(31, 10, 2, 2);
+    g.fillStyle = '#4e342e';
+    g.fillRect(27, 34, 10, 18);
+    g.fillStyle = '#8d5a3b';
+    g.fillRect(28, 35, 8, 16);
+    g.fillStyle = '#e8c95a';
+    g.fillRect(34, 42, 2, 2);
+    for (const wx of [12, 44]) {
+      g.fillStyle = '#4e342e';
+      g.fillRect(wx, 30, 8, 8);
+      g.fillStyle = '#90caf9';
+      g.fillRect(wx + 1, 31, 6, 6);
+      g.fillStyle = '#4e342e';
+      g.fillRect(wx + 3, 31, 1, 6);
+      g.fillRect(wx + 1, 33, 6, 1);
+    }
+    return c;
+  }
+  function makeBarn() {
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 56;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgba(0,0,0,0.20)';
+    g.fillRect(4, 50, 56, 6);
+    g.fillStyle = '#b0b0b0';
+    g.fillRect(2, 44, 60, 10);
+    g.fillStyle = '#8a8a8a';
+    for (let x = 4; x < 60; x += 8) g.fillRect(x, 46, 5, 5);
+    g.fillStyle = '#7a4a2a';
+    g.fillRect(4, 14, 56, 32);
+    for (let x = 6; x < 58; x += 5) {
+      g.fillStyle = '#8d5a3b';
+      g.fillRect(x, 14, 3, 32);
+      g.fillStyle = '#5d3a1a';
+      g.fillRect(x + 3, 14, 1, 32);
+    }
+    for (let y = 0; y < 16; y++) {
+      const half = 6 + y * 1.8;
+      const x0 = Math.round(32 - half), x1 = Math.round(32 + half);
+      g.fillStyle = y % 5 === 0 ? '#4e342e' : '#6b4226';
+      g.fillRect(x0, y, x1 - x0, 1);
+    }
+    g.fillStyle = '#3e2723';
+    g.fillRect(0, 14, 64, 3);
+    g.fillStyle = '#3e2723';
+    g.fillRect(22, 26, 20, 20);
+    g.fillStyle = '#8d5a3b';
+    g.fillRect(24, 28, 16, 16);
+    g.fillStyle = '#5d3a1a';
+    g.fillRect(31, 28, 2, 16);
+    for (const wx of [10, 46]) {
+      g.fillStyle = '#3e2723';
+      g.fillRect(wx, 22, 8, 7);
+      g.fillStyle = '#ffd54f';
+      g.fillRect(wx + 1, 23, 6, 5);
+    }
+    return c;
+  }
+  function makeStall() {
+    const c = document.createElement('canvas');
+    c.width = 48; c.height = 40;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgba(0,0,0,0.20)';
+    g.fillRect(2, 34, 44, 5);
+    g.fillStyle = '#6b4226';
+    g.fillRect(2, 20, 44, 16);
+    g.fillStyle = '#8d5a3b';
+    g.fillRect(4, 22, 40, 4);
+    g.fillStyle = '#4e342e';
+    for (let x = 6; x < 44; x += 8) g.fillRect(x, 26, 1, 10);
+    g.fillStyle = '#5d3a1a';
+    g.fillRect(2, 4, 3, 18);
+    g.fillRect(43, 4, 3, 18);
+    for (let x = 0; x < 48; x += 8) {
+      g.fillStyle = (x / 8) % 2 === 0 ? '#c0504d' : '#e8c95a';
+      g.fillRect(x, 0, 8, 6);
+    }
+    g.fillStyle = '#7e2d2d';
+    g.fillRect(0, 6, 48, 2);
+    const pots = [[12, '#4caf50'], [28, '#9c27b0']];
+    for (const [cx, color] of pots) {
+      g.fillStyle = '#37474f';
+      g.fillRect(cx - 5, 12, 10, 8);
+      g.fillStyle = color;
+      g.fillRect(cx - 4, 12, 8, 2);
+      g.fillStyle = '#263238';
+      g.fillRect(cx - 6, 11, 12, 2);
+    }
+    g.fillStyle = '#29b6f6';
+    g.fillRect(38, 14, 3, 6);
+    g.fillRect(39, 12, 1, 2);
+    return c;
+  }
+  function makeWell() {
+    const c = document.createElement('canvas');
+    c.width = 16; c.height = 24;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgba(0,0,0,0.20)';
+    g.fillRect(2, 20, 12, 3);
+    g.fillStyle = '#9e9e9e';
+    g.fillRect(2, 10, 12, 10);
+    g.fillStyle = '#7a7a7a';
+    g.fillRect(2, 10, 12, 2);
+    g.fillStyle = '#22334a';
+    g.fillRect(4, 12, 8, 5);
+    g.fillStyle = '#5d3a1a';
+    g.fillRect(3, 0, 2, 12);
+    g.fillRect(11, 0, 2, 12);
+    g.fillStyle = '#8d5a3b';
+    g.fillRect(2, 0, 12, 3);
+    return c;
+  }
+  function makeClothesline() {
+    const c = document.createElement('canvas');
+    c.width = 32; c.height = 24;
+    const g = c.getContext('2d');
+    g.fillStyle = '#5d3a1a';
+    g.fillRect(2, 4, 2, 18);
+    g.fillRect(28, 4, 2, 18);
+    g.fillStyle = '#8f8a9d';
+    g.fillRect(4, 6, 24, 1);
+    const colors = ['#4caf50', '#e0653a', '#29b6f6'];
+    for (let i = 0; i < 3; i++) {
+      g.fillStyle = colors[i];
+      g.fillRect(7 + i * 8, 7, 5, 7);
+    }
+    return c;
+  }
+  function prepareBuildings() {
+    buildingCache.house = makeHouse();
+    buildingCache.barn = makeBarn();
+    buildingCache.stall = makeStall();
+    buildingCache.well = makeWell();
+    buildingCache.clothesline = makeClothesline();
+  }
   function buildTiles() {
     for (let v = 0; v < 5; v++) {
       tileCache['grass' + v] = makeTile((g) => {
@@ -403,10 +570,15 @@
   }
   function spawnProps() {
     G.props = D.PROPS.map((p) => ({ ...p }));
-    const solid = new Set(['barrel', 'crate', 'pillar', 'fence']);
-    G.solidProps = new Set(
-      D.PROPS.filter((p) => solid.has(p.type)).map((p) => p.x + ',' + p.y)
-    );
+    const solid = new Set(['barrel', 'crate', 'pillar', 'fence', 'house', 'barn', 'stall', 'well']);
+    G.solidProps = new Set();
+    for (const p of D.PROPS) {
+      if (!solid.has(p.type)) continue;
+      const w = p.w || 1, h = p.h || 1;
+      for (let yy = 0; yy < h; yy++) {
+        for (let xx = 0; xx < w; xx++) G.solidProps.add((p.x + xx) + ',' + (p.y + yy));
+      }
+    }
   }
   function resetCd() {
     for (const k of Object.keys(G.cd)) G.cd[k] = 0;
@@ -543,7 +715,7 @@
       return;
     }
     hud.level.textContent = `Ур. ${h.level}`;
-    hud.hp.textContent = `HP ${h.hp}/${h.maxHp}`;
+    hud.hp.textContent = `❤ ${h.hp}/${h.maxHp}`;
     hud.mp.textContent = `MP ${h.mp}/${h.maxMp}`;
     hud.souls.textContent = `Души: ${h.souls}`;
     hud.items.textContent = `Эликсир ×${countItem('elixir')} · Эфир ×${countItem('ether')}`;
@@ -851,6 +1023,10 @@
     const p = G.player;
     return G.props.find((pr) => pr.type === 'sign' && dist(p.x + 8, p.y + 8, center(pr.x), center(pr.y)) < 20) || null;
   }
+  function nearNPC() {
+    const p = G.player;
+    return G.props.find((pr) => pr.type === 'npc' && dist(p.x + 8, p.y + 8, center(pr.x), center(pr.y)) < 20) || null;
+  }
   function nearChest() {
     const p = G.player;
     return G.chests.find((c) => !c.opened && dist(p.x + 8, p.y + 8, center(c.x), center(c.y)) < 20);
@@ -893,6 +1069,12 @@
     const sign = nearSign();
     if (sign) {
       toast(sign.text);
+      Sound.confirm();
+      return;
+    }
+    const npc = nearNPC();
+    if (npc) {
+      toast(npc.text);
       Sound.confirm();
       return;
     }
@@ -1254,6 +1436,15 @@
       drawSprite(Math.floor(G.time * 3) % 2 ? 'fountainB' : 'fountainA', f.x * TILE - cam.x, f.y * TILE - cam.y);
     }
     for (const pr of G.props) {
+      if (buildingCache[pr.type]) {
+        ctx.drawImage(buildingCache[pr.type], pr.x * TILE - cam.x, pr.y * TILE - cam.y - 8);
+        continue;
+      }
+      if (pr.type === 'npc') {
+        const bob = Math.round(Math.sin(G.time * 2 + pr.x));
+        drawSprite(pr.variant === 1 ? 'npcB' : 'npcA', pr.x * TILE - cam.x, pr.y * TILE - cam.y + bob);
+        continue;
+      }
       let name = pr.type;
       if (pr.type === 'torch') name = Math.floor(G.time * 6) % 2 ? 'torchB' : 'torchA';
       drawSprite(name, pr.x * TILE - cam.x, pr.y * TILE - cam.y);
@@ -1330,6 +1521,7 @@
     if (G.mode === 'explore') {
       if (nearFountain()) text('Enter — фонтан', W / 2, 8, { size: 10, align: 'center', color: '#e8c95a' });
       else if (nearSign()) text('Enter — прочитать', W / 2, 8, { size: 10, align: 'center', color: '#e8c95a' });
+      else if (nearNPC()) text('Enter — поговорить', W / 2, 8, { size: 10, align: 'center', color: '#e8c95a' });
       else if (nearChest()) text('Enter — сундук', W / 2, 8, { size: 10, align: 'center', color: '#e8c95a' });
     }
     if (G.toast) {
@@ -1410,6 +1602,7 @@
   parseMap();
   Object.keys(D.sprites).forEach(prepareSprite);
   buildTiles();
+  prepareBuildings();
   updateHUD();
   requestAnimationFrame(frame);
 

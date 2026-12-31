@@ -29,6 +29,8 @@ window.PEPEL_DATA = (() => {
     Q: '#3a5578',
     W: '#d8d2b0',
     F: '#b06ab0',
+    G: '#4caf50',
+    B: '#2196f3',
   };
 
   function spr(rows) {
@@ -501,6 +503,44 @@ window.PEPEL_DATA = (() => {
     '.... .... .... ....',
   ]);
 
+  const npcA = spr([
+    '.... .... .... ....',
+    '.... .... .... ....',
+    '.... ..GG GG.. ....',
+    '.... .GGG GGG. ....',
+    '.... .Gss ssG. ....',
+    '.... .Gos soG. ....',
+    '.... .Gss ssG. ....',
+    '.... ..ss ss.. ....',
+    '.... .BBB BBB. ....',
+    '...o BBBB BBBB o...',
+    '...o BBBB BBBB o...',
+    '...o BBBB BBBB o...',
+    '.... .bbb bbb. ....',
+    '.... .ppp ppp. ....',
+    '.... .pp. .pp. ....',
+    '.... .oo. .oo. ....',
+  ]);
+
+  const npcB = spr([
+    '.... .... .... ....',
+    '.... .... .... ....',
+    '.... ..RR RR.. ....',
+    '.... .RRR RRR. ....',
+    '.... .Rss ssR. ....',
+    '.... .Ros soR. ....',
+    '.... .Rss ssR. ....',
+    '.... ..ss ss.. ....',
+    '.... .GGG GGG. ....',
+    '...o GGGG GGGG o...',
+    '...o GGGG GGGG o...',
+    '...o GGGG GGGG o...',
+    '.... .bbb bbb. ....',
+    '.... .ppp ppp. ....',
+    '.... .pp. .pp. ....',
+    '.... .oo. .oo. ....',
+  ]);
+
   const chest = spr([
     '.... .... .... ....',
     '.... .... .... ....',
@@ -622,6 +662,20 @@ window.PEPEL_DATA = (() => {
     { type: 'sign', x: 30, y: 19, text: 'Мост сломан. Без рывка через пропасть не перейти.' },
     { type: 'sign', x: 5, y: 7, text: 'Здесь покоятся старые путники пепелища.' },
     { type: 'sign', x: 36, y: 12, text: 'За рекой лежит молот пепла. Нужен рывок.' },
+    { type: 'house', x: 5, y: 21, w: 4, h: 3 },
+    { type: 'barn', x: 27, y: 25, w: 4, h: 3 },
+    { type: 'stall', x: 12, y: 21, w: 3, h: 2 },
+    { type: 'well', x: 25, y: 22, w: 1, h: 1 },
+    { type: 'clothesline', x: 26, y: 24, w: 2, h: 1 },
+    { type: 'npc', x: 12, y: 23, text: 'Привет, путник! У нас тут рыночная площадь.' },
+    { type: 'npc', x: 16, y: 22, variant: 1, text: 'Страж на севере — грозный, но честный.' },
+    { type: 'crate', x: 9, y: 23 },
+    { type: 'barrel', x: 4, y: 24 },
+    { type: 'barrel', x: 26, y: 28 },
+    { type: 'flowers', x: 10, y: 22 },
+    { type: 'flowers', x: 16, y: 21 },
+    { type: 'flowers', x: 24, y: 23 },
+    { type: 'pebbles', x: 14, y: 24 },
   ];
 
   return {
@@ -632,6 +686,7 @@ window.PEPEL_DATA = (() => {
       fountainA, fountainB, chest,
       torchA, torchB, candle, grave, bones, barrel, crate,
       mushroom, flowers, pebbles, puddle, sign, pillar, fence, rubble, cobweb,
+      npcA, npcB,
     },
     MAP_RAW,
     ENEMY_DEFS,

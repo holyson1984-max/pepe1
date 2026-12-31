@@ -115,6 +115,14 @@ check('chests: 6, on walkable tiles', D.CHESTS.length === 6 && D.CHESTS.every((c
 check('extra enemies on walkable tiles', D.EXTRA_ENEMIES.every((e) => mapChar(e.x, e.y) === '.'));
 check('props: torches on walls, rest on floor', D.PROPS.every((p) => p.type === 'torch' ? mapChar(p.x, p.y) === '#' : ['.', '='].includes(mapChar(p.x, p.y))));
 check('props: at least 40 decorations', D.PROPS.length >= 40);
+check('building footprints walkable', D.PROPS.filter((p) => p.w && p.w > 1).every((p) => {
+  for (let yy = 0; yy < (p.h || 1); yy++) {
+    for (let xx = 0; xx < p.w; xx++) {
+      if (!['.', '='].includes(mapChar(p.x + xx, p.y + yy))) return false;
+    }
+  }
+  return true;
+}));
 check('weapon rarities assigned', D.ITEM_DEFS.rusty.rarity === 'common' && D.ITEM_DEFS.blade.rarity === 'rare' && D.ITEM_DEFS.axe.rarity === 'epic');
 check('rarity names and colors', D.RARITIES.common.name === 'Обычное' && D.RARITIES.rare.name === 'Редкое' && D.RARITIES.epic.name === 'Эпическое' && !!D.RARITIES.epic.color);
 
@@ -388,6 +396,13 @@ G.player.y = north.y * 16;
 key('Enter');
 key('Enter');
 check('north fountain becomes checkpoint', G.lastFountain.x === 20 && G.lastFountain.y === 8);
+resetWorld();
+check('village buildings are solid', G.solidProps.has('5,21') && G.solidProps.has('27,25') && G.solidProps.has('12,21'));
+const npc = G.props.find((p) => p.type === 'npc');
+G.player.x = npc.x * 16;
+G.player.y = npc.y * 16;
+key('Enter');
+check('npc dialogue', G.mode === 'explore' && G.toast && G.toast.text.includes('путник'));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -32,6 +32,21 @@ body {
 
 #hud-souls { color: #e0653a; }
 
+#hud-hp {
+  background: #a33b3b;
+  color: #fff;
+  padding: 1px 8px;
+  border-radius: 4px;
+  font-weight: bold;
+}
+
+#hud-level {
+  background: #26232f;
+  color: #e8c95a;
+  padding: 1px 8px;
+  border-radius: 4px;
+}
+
 canvas {
   display: block;
   width: 100%;
