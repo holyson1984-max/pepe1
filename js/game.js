@@ -1,6 +1,7 @@
 'use strict';
 (() => {
   const D = window.PEPEL_DATA;
+  const ART = window.PEPEL_ART;
   const TILE = 16;
   const VIEW_W = 30, VIEW_H = 22;
   const W = VIEW_W * TILE, H = VIEW_H * TILE;
@@ -131,53 +132,6 @@
     g.fillRect(12, 8, 1, 7);
   }
   const treeCache = [];
-  function makeBigTree(variant) {
-    const c = document.createElement('canvas');
-    c.width = 32;
-    c.height = 32;
-    const g = c.getContext('2d');
-    let seed = variant * 131 + 7;
-    const rnd = () => {
-      seed = (seed * 16807) % 2147483647;
-      return seed / 2147483647;
-    };
-    g.fillStyle = 'rgba(0,0,0,0.22)';
-    for (let y = 26; y < 32; y++) {
-      for (let x = 4; x < 28; x++) {
-        const dx = (x - 16) / 12, dy = (y - 29) / 3;
-        if (dx * dx + dy * dy < 1) g.fillRect(x, y, 1, 1);
-      }
-    }
-    g.fillStyle = '#5d4037';
-    g.fillRect(13, 20, 6, 12);
-    g.fillStyle = '#6b4a2a';
-    g.fillRect(14, 20, 4, 12);
-    g.fillStyle = '#3e2723';
-    g.fillRect(13, 20, 1, 12);
-    g.fillRect(18, 20, 1, 12);
-    g.fillRect(11, 29, 4, 2);
-    g.fillRect(17, 29, 4, 2);
-    const cx = 16, cy = 13 + (variant === 2 ? 1 : 0);
-    const rx = variant === 2 ? 15 : 14, ry = variant === 2 ? 11 : 12;
-    for (let y = 0; y < 26; y++) {
-      for (let x = 0; x < 32; x++) {
-        const dx = (x - cx) / rx, dy = (y - cy) / ry;
-        const d = dx * dx + dy * dy;
-        if (d > 1) continue;
-        const h = (((x >> 1) * 73 + (y >> 1) * 151 + variant * 997) % 100) / 100;
-        let color;
-        if (d > 0.82) color = '#7e2d00';
-        else if (h < 0.16) color = '#f8c471';
-        else if (h < 0.48) color = '#f39c12';
-        else if (h < 0.8) color = '#e67e22';
-        else color = '#d35400';
-        if (d <= 0.82 && rnd() < 0.06) color = '#ffe0a3';
-        g.fillStyle = color;
-        g.fillRect(x, y, 1, 1);
-      }
-    }
-    return c;
-  }
   const shadowCache = {};
   function getShadow(w, h) {
     const key = w + 'x' + h;
@@ -201,299 +155,8 @@
     ctx.drawImage(getShadow(w, h), Math.round(x), Math.round(y));
   }
   const buildingCache = {};
-  function makeHouse(variant = 1) {
-    const c = document.createElement('canvas');
-    c.width = 64; c.height = 56;
-    const g = c.getContext('2d');
-    const roofDark = variant === 2 ? '#4e342e' : '#a83c3c';
-    const roofMain = variant === 2 ? '#8d5a3b' : '#c0504d';
-    const roofLight = variant === 2 ? '#a06a43' : '#e07a7a';
-    const roofEdge = variant === 2 ? '#3e2723' : '#7e2d2d';
-    g.fillStyle = 'rgba(0,0,0,0.20)';
-    g.fillRect(4, 50, 56, 6);
-    g.fillStyle = '#8d5a3b';
-    g.fillRect(6, 22, 52, 30);
-    for (let x = 8; x < 58; x += 6) {
-      g.fillStyle = '#a06a43';
-      g.fillRect(x, 22, 3, 30);
-      g.fillStyle = '#6b4226';
-      g.fillRect(x + 3, 22, 1, 30);
-    }
-    g.fillStyle = '#9e9e9e';
-    g.fillRect(4, 46, 56, 8);
-    g.fillStyle = '#7a7a7a';
-    for (let x = 6; x < 58; x += 8) g.fillRect(x, 48, 4, 4);
-    for (let y = 0; y < 24; y++) {
-      const half = 4 + y * 1.2;
-      const x0 = Math.round(32 - half), x1 = Math.round(32 + half);
-      g.fillStyle = y % 6 === 0 ? roofDark : roofMain;
-      g.fillRect(x0, y, x1 - x0, 1);
-      g.fillStyle = roofLight;
-      g.fillRect(x0 + 2, y, 3, 1);
-    }
-    g.fillStyle = roofEdge;
-    g.fillRect(2, 22, 60, 3);
-    g.fillStyle = '#3a2e22';
-    g.fillRect(29, 8, 6, 6);
-    g.fillStyle = '#d8d2b0';
-    g.fillRect(31, 10, 2, 2);
-    g.fillStyle = '#4e342e';
-    g.fillRect(27, 34, 10, 18);
-    g.fillStyle = '#8d5a3b';
-    g.fillRect(28, 35, 8, 16);
-    g.fillStyle = '#e8c95a';
-    g.fillRect(34, 42, 2, 2);
-    for (const wx of [12, 44]) {
-      g.fillStyle = '#4e342e';
-      g.fillRect(wx, 30, 8, 8);
-      g.fillStyle = '#90caf9';
-      g.fillRect(wx + 1, 31, 6, 6);
-      g.fillStyle = '#4e342e';
-      g.fillRect(wx + 3, 31, 1, 6);
-      g.fillRect(wx + 1, 33, 6, 1);
-    }
-    return c;
-  }
-  function makeBarn() {
-    const c = document.createElement('canvas');
-    c.width = 64; c.height = 56;
-    const g = c.getContext('2d');
-    g.fillStyle = 'rgba(0,0,0,0.20)';
-    g.fillRect(4, 50, 56, 6);
-    g.fillStyle = '#b0b0b0';
-    g.fillRect(2, 44, 60, 10);
-    g.fillStyle = '#8a8a8a';
-    for (let x = 4; x < 60; x += 8) g.fillRect(x, 46, 5, 5);
-    g.fillStyle = '#7a4a2a';
-    g.fillRect(4, 14, 56, 32);
-    for (let x = 6; x < 58; x += 5) {
-      g.fillStyle = '#8d5a3b';
-      g.fillRect(x, 14, 3, 32);
-      g.fillStyle = '#5d3a1a';
-      g.fillRect(x + 3, 14, 1, 32);
-    }
-    for (let y = 0; y < 16; y++) {
-      const half = 6 + y * 1.8;
-      const x0 = Math.round(32 - half), x1 = Math.round(32 + half);
-      g.fillStyle = y % 5 === 0 ? '#4e342e' : '#6b4226';
-      g.fillRect(x0, y, x1 - x0, 1);
-    }
-    g.fillStyle = '#3e2723';
-    g.fillRect(0, 14, 64, 3);
-    g.fillStyle = '#3e2723';
-    g.fillRect(22, 26, 20, 20);
-    g.fillStyle = '#8d5a3b';
-    g.fillRect(24, 28, 16, 16);
-    g.fillStyle = '#5d3a1a';
-    g.fillRect(31, 28, 2, 16);
-    for (const wx of [10, 46]) {
-      g.fillStyle = '#3e2723';
-      g.fillRect(wx, 22, 8, 7);
-      g.fillStyle = '#ffd54f';
-      g.fillRect(wx + 1, 23, 6, 5);
-    }
-    return c;
-  }
-  function makeStall() {
-    const c = document.createElement('canvas');
-    c.width = 48; c.height = 40;
-    const g = c.getContext('2d');
-    g.fillStyle = 'rgba(0,0,0,0.20)';
-    g.fillRect(2, 34, 44, 5);
-    g.fillStyle = '#6b4226';
-    g.fillRect(2, 20, 44, 16);
-    g.fillStyle = '#8d5a3b';
-    g.fillRect(4, 22, 40, 4);
-    g.fillStyle = '#4e342e';
-    for (let x = 6; x < 44; x += 8) g.fillRect(x, 26, 1, 10);
-    g.fillStyle = '#5d3a1a';
-    g.fillRect(2, 4, 3, 18);
-    g.fillRect(43, 4, 3, 18);
-    for (let x = 0; x < 48; x += 8) {
-      g.fillStyle = (x / 8) % 2 === 0 ? '#c0504d' : '#e8c95a';
-      g.fillRect(x, 0, 8, 6);
-    }
-    g.fillStyle = '#7e2d2d';
-    g.fillRect(0, 6, 48, 2);
-    const pots = [[12, '#4caf50'], [28, '#9c27b0']];
-    for (const [cx, color] of pots) {
-      g.fillStyle = '#37474f';
-      g.fillRect(cx - 5, 12, 10, 8);
-      g.fillStyle = color;
-      g.fillRect(cx - 4, 12, 8, 2);
-      g.fillStyle = '#263238';
-      g.fillRect(cx - 6, 11, 12, 2);
-    }
-    g.fillStyle = '#29b6f6';
-    g.fillRect(38, 14, 3, 6);
-    g.fillRect(39, 12, 1, 2);
-    return c;
-  }
-  function makeWell() {
-    const c = document.createElement('canvas');
-    c.width = 16; c.height = 24;
-    const g = c.getContext('2d');
-    g.fillStyle = 'rgba(0,0,0,0.20)';
-    g.fillRect(2, 20, 12, 3);
-    g.fillStyle = '#9e9e9e';
-    g.fillRect(2, 10, 12, 10);
-    g.fillStyle = '#7a7a7a';
-    g.fillRect(2, 10, 12, 2);
-    g.fillStyle = '#22334a';
-    g.fillRect(4, 12, 8, 5);
-    g.fillStyle = '#5d3a1a';
-    g.fillRect(3, 0, 2, 12);
-    g.fillRect(11, 0, 2, 12);
-    g.fillStyle = '#8d5a3b';
-    g.fillRect(2, 0, 12, 3);
-    return c;
-  }
-  function makeClothesline() {
-    const c = document.createElement('canvas');
-    c.width = 32; c.height = 24;
-    const g = c.getContext('2d');
-    g.fillStyle = '#5d3a1a';
-    g.fillRect(2, 4, 2, 18);
-    g.fillRect(28, 4, 2, 18);
-    g.fillStyle = '#8f8a9d';
-    g.fillRect(4, 6, 24, 1);
-    const colors = ['#4caf50', '#e0653a', '#29b6f6'];
-    for (let i = 0; i < 3; i++) {
-      g.fillStyle = colors[i];
-      g.fillRect(7 + i * 8, 7, 5, 7);
-    }
-    return c;
-  }
-  function makeTower() {
-    const c = document.createElement('canvas');
-    c.width = 32; c.height = 56;
-    const g = c.getContext('2d');
-    const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
-    px(2, 50, 28, 6, 'rgba(0,0,0,0.20)');
-    px(4, 16, 24, 36, '#9e9e9e');
-    for (let y = 18; y < 50; y += 6) {
-      px(4, y, 24, 1, '#7a7a7a');
-      for (let x = 6 + ((y / 6) % 2) * 4; x < 28; x += 8) px(x, y + 1, 1, 5, '#7a7a7a');
-    }
-    px(4, 16, 2, 36, '#b0b0b0');
-    px(26, 16, 2, 36, '#7a7a7a');
-    for (let y = 0; y < 18; y++) {
-      const half = 2 + y * 0.8;
-      const x0 = Math.round(16 - half), x1 = Math.round(16 + half);
-      px(x0, y, x1 - x0, 1, y % 5 === 0 ? '#a83c3c' : '#c0504d');
-      px(x0 + 1, y, 2, 1, '#e07a7a');
-    }
-    px(2, 16, 28, 2, '#7e2d2d');
-    px(12, 34, 8, 18, '#4e342e');
-    px(13, 35, 6, 16, '#8d5a3b');
-    px(13, 22, 6, 6, '#3e2723');
-    px(14, 23, 4, 4, '#ffd54f');
-    return c;
-  }
-  const heroCache = {};
   function getHeroSprite(dir, frame, attack) {
-    const key = dir + frame + (attack ? 'a' : '');
-    if (heroCache[key]) return heroCache[key];
-    const c = document.createElement('canvas');
-    c.width = 28; c.height = 28;
-    const g = c.getContext('2d');
-    const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
-    const step = frame % 2;
-    const bob = frame === 1 || frame === 3 ? 1 : 0;
-    if (dir === 'side') {
-      px(9, 20 - bob, 4, 5, '#35322c');
-      px(15, 20 - bob, 4, 5, '#35322c');
-      if (step) { px(8, 20 - bob, 4, 5, '#35322c'); px(16, 20 - bob, 4, 5, '#35322c'); }
-      px(8, 25 - bob, 5, 2, '#14121c');
-      px(15, 25 - bob, 5, 2, '#14121c');
-      px(8, 25 - bob, 5, 1, '#4a453c');
-      px(15, 25 - bob, 5, 1, '#4a453c');
-    } else {
-      px(9, 20 - bob, 4, 5, '#35322c');
-      px(15, 20 - bob, 4, 5, '#35322c');
-      if (step) { px(8, 20 - bob, 4, 5, '#35322c'); px(16, 20 - bob, 4, 5, '#35322c'); }
-      px(7, 25 - bob, 5, 2, '#14121c');
-      px(16, 25 - bob, 5, 2, '#14121c');
-      px(7, 25 - bob, 5, 1, '#4a453c');
-      px(16, 25 - bob, 5, 1, '#4a453c');
-    }
-    const center = dir === 'side' ? 13 : 14;
-    for (let y = 10; y < 21; y++) {
-      const t = (y - 10) / 11;
-      const half = 6 + Math.round(t * 2);
-      const x0 = center - half, x1 = center + half;
-      px(x0, y - bob, x1 - x0, 1, '#7a7f8c');
-      px(x0, y - bob, 2, 1, '#aab0bd');
-      px(x1 - 2, y - bob, 2, 1, '#4b505c');
-      if (y % 4 === 0) px(x0 + 3, y - bob, 1, 1, '#4b505c');
-    }
-    px(center - 7, 17 - bob, 14, 2, '#5a4632');
-    px(center - 1, 17 - bob, 2, 2, '#8a6a3a');
-    px(center + 4, 18 - bob, 3, 3, '#6b4a2a');
-    px(center - 9, 12 - bob, 3, 7, '#7a7f8c');
-    px(center + 6, 12 - bob, 3, 7, '#7a7f8c');
-    px(center - 9, 12 - bob, 1, 7, '#aab0bd');
-    px(center + 8, 12 - bob, 1, 7, '#4b505c');
-    px(center - 9, 18 - bob, 3, 2, '#c9a27e');
-    px(center + 6, 18 - bob, 3, 2, '#c9a27e');
-    px(center - 6, 2 - bob, 12, 9, '#26232f');
-    px(center - 5, 1 - bob, 10, 2, '#26232f');
-    px(center - 5, 3 - bob, 10, 6, '#3a3547');
-    px(center - 6, 2 - bob, 2, 9, '#3a3547');
-    px(center + 4, 2 - bob, 2, 9, '#14121c');
-    if (dir === 'down') {
-      px(center - 4, 6 - bob, 8, 5, '#c9a27e');
-      px(center - 4, 6 - bob, 8, 1, '#e0bd97');
-      px(center - 3, 8 - bob, 1, 1, '#14121c');
-      px(center + 2, 8 - bob, 1, 1, '#14121c');
-      px(center - 1, 9 - bob, 2, 1, '#a08060');
-      px(center - 2, 11 - bob, 4, 2, '#8a6a3a');
-      px(center + 9, 12 - bob, 2, 10, '#c3cad6');
-      px(center + 9, 12 - bob, 1, 10, '#e8eef5');
-      px(center + 8, 20 - bob, 4, 2, '#8a6a3a');
-      px(center + 10, 22 - bob, 1, 3, '#5a4632');
-      if (attack) {
-        px(center - 1, 12 - bob, 2, 12, '#c3cad6');
-        px(center - 1, 12 - bob, 1, 12, '#e8eef5');
-        px(center - 2, 11 - bob, 4, 2, '#8a6a3a');
-      }
-    } else if (dir === 'up') {
-      px(center - 5, 3 - bob, 10, 7, '#26232f');
-      px(center - 5, 3 - bob, 2, 7, '#3a3547');
-      px(center + 3, 3 - bob, 2, 7, '#14121c');
-      px(center - 4, 4 - bob, 8, 1, '#3a3547');
-      px(center - 4, 13 - bob, 1, 2, '#4b505c');
-      px(center + 2, 16 - bob, 1, 2, '#4b505c');
-      px(center + 6, 6 - bob, 2, 12, '#c3cad6');
-      px(center + 6, 6 - bob, 1, 12, '#e8eef5');
-      px(center + 5, 16 - bob, 4, 2, '#8a6a3a');
-      if (attack) {
-        px(center - 1, 2 - bob, 2, 10, '#c3cad6');
-        px(center - 1, 2 - bob, 1, 10, '#e8eef5');
-      }
-    } else {
-      px(center - 4, 3 - bob, 9, 7, '#26232f');
-      px(center - 3, 2 - bob, 8, 2, '#26232f');
-      px(center - 4, 3 - bob, 2, 7, '#3a3547');
-      px(center + 3, 2 - bob, 2, 9, '#14121c');
-      px(center + 3, 6 - bob, 5, 5, '#c9a27e');
-      px(center + 7, 8 - bob, 2, 2, '#c9a27e');
-      px(center + 3, 6 - bob, 5, 1, '#e0bd97');
-      px(center + 4, 7 - bob, 1, 1, '#14121c');
-      px(center - 9, 12 - bob, 3, 8, '#4b505c');
-      px(center - 9, 12 - bob, 1, 8, '#7a7f8c');
-      px(center - 8, 8 - bob, 2, 12, '#c3cad6');
-      px(center - 8, 8 - bob, 1, 12, '#e8eef5');
-      px(center - 9, 18 - bob, 4, 2, '#8a6a3a');
-      if (attack) {
-        px(center + 6, 14 - bob, 8, 2, '#c3cad6');
-        px(center + 6, 14 - bob, 8, 1, '#e8eef5');
-        px(center + 5, 13 - bob, 2, 4, '#8a6a3a');
-        px(center + 6, 12 - bob, 4, 3, '#c9a27e');
-      }
-    }
-    heroCache[key] = c;
-    return c;
+    return ART.makeHero(dir, frame, attack);
   }
   function makeWretch() {
     const c = document.createElement('canvas');
@@ -712,48 +375,6 @@
     return c;
   }
   const propCache = {};
-  function makeWindmillFrames() {
-    const frames = [];
-    for (let f = 0; f < 4; f++) {
-      const c = document.createElement('canvas');
-      c.width = 48; c.height = 56;
-      const g = c.getContext('2d');
-      const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
-      px(4, 50, 40, 6, 'rgba(0,0,0,0.20)');
-      px(10, 18, 28, 34, '#9e9e9e');
-      px(10, 18, 3, 34, '#b0b0b0');
-      px(35, 18, 3, 34, '#7a7a7a');
-      for (let y = 22; y < 50; y += 6) px(10, y, 28, 1, '#7a7a7a');
-      for (let y = 8; y < 20; y++) {
-        const half = 4 + (y - 8) * 1.4;
-        const x0 = Math.round(24 - half), x1 = Math.round(24 + half);
-        px(x0, y, x1 - x0, 1, y % 4 === 0 ? '#a83c3c' : '#c0504d');
-      }
-      px(8, 18, 32, 2, '#7e2d2d');
-      px(20, 36, 8, 16, '#4e342e');
-      px(21, 37, 6, 14, '#8d5a3b');
-      px(20, 24, 8, 6, '#3e2723');
-      px(21, 25, 6, 4, '#ffd54f');
-      px(21, 17, 6, 6, '#5d3a1a');
-      const angle = f * Math.PI / 2;
-      const drawBlade = (a) => {
-        const x1 = 24 + Math.cos(a) * 20, y1 = 20 + Math.sin(a) * 20;
-        for (let i = 0; i <= 24; i++) {
-          const t = i / 24;
-          const x = Math.round(24 + (x1 - 24) * t), y = Math.round(20 + (y1 - 20) * t);
-          px(x - 1, y - 1, 3, 3, '#8d5a3b');
-          px(x, y, 2, 2, '#d8d2b0');
-        }
-      };
-      drawBlade(angle);
-      drawBlade(angle + Math.PI);
-      drawBlade(angle + Math.PI / 2);
-      drawBlade(angle + Math.PI * 1.5);
-      px(22, 18, 4, 4, '#3e2723');
-      frames.push(c);
-    }
-    return frames;
-  }
   function preparePropArt() {
     const c1 = document.createElement('canvas');
     c1.width = 16; c1.height = 24;
@@ -887,7 +508,6 @@
     p11(2, 20, 12, 4, '#7a7a7a');
     p11(2, 20, 12, 1, '#9e9e9e');
     propCache.ruin = c11;
-    propCache.windmill = makeWindmillFrames();
     const c12 = document.createElement('canvas');
     c12.width = 24; c12.height = 24;
     const g12 = c12.getContext('2d');
@@ -907,75 +527,24 @@
     p12(17, 17, 4, 4, '#3a3a44');
     p12(15, 21, 8, 2, '#26232f');
     propCache.forge = c12;
-  }
-  function makeCabin() {
-    const c = document.createElement('canvas');
-    c.width = 32; c.height = 40;
-    const g = c.getContext('2d');
-    const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
-    px(2, 34, 28, 5, 'rgba(0,0,0,0.20)');
-    px(4, 16, 24, 20, '#8d5a3b');
-    for (let x = 6; x < 28; x += 5) {
-      px(x, 16, 3, 20, '#a06a43');
-      px(x + 3, 16, 1, 20, '#6b4226');
-    }
-    for (let y = 2; y < 18; y++) {
-      const half = 3 + (y - 2) * 1.1;
-      const x0 = Math.round(16 - half), x1 = Math.round(16 + half);
-      px(x0, y, x1 - x0, 1, y % 4 === 0 ? '#a07830' : '#c29b4a');
-      px(x0 + 1, y, 2, 1, '#e6c988');
-    }
-    px(2, 16, 28, 2, '#7a5a20');
-    px(12, 24, 8, 12, '#4e342e');
-    px(13, 25, 6, 10, '#6b4226');
-    px(6, 20, 6, 5, '#3e2723');
-    px(7, 21, 4, 3, '#ffd54f');
-    return c;
+    propCache.windmill = ART.makeWindmillFrames();
+    propCache.forge = ART.makeForge();
   }
   function prepareBuildings() {
-    buildingCache.house = makeHouse(1);
-    buildingCache.house2 = makeHouse(2);
-    buildingCache.barn = makeBarn();
-    buildingCache.stall = makeStall();
-    buildingCache.well = makeWell();
-    buildingCache.clothesline = makeClothesline();
-    buildingCache.tower = makeTower();
-    buildingCache.cabin = makeCabin();
+    buildingCache.house = ART.makeHouse(1);
+    buildingCache.house2 = ART.makeHouse(2);
+    buildingCache.barn = ART.makeBarn();
+    buildingCache.stall = ART.makeStall();
+    buildingCache.well = ART.makeWell();
+    buildingCache.clothesline = ART.makeClothesline();
+    buildingCache.tower = ART.makeTower();
+    buildingCache.cabin = ART.makeCabin();
   }
   function buildTiles() {
     for (let v = 0; v < 5; v++) {
-      tileCache['grass' + v] = makeTile((g) => {
-        g.fillStyle = '#8bc34a';
-        g.fillRect(0, 0, TILE, TILE);
-        let seed = v * 97 + 13;
-        const rnd = () => {
-          seed = (seed * 16807) % 2147483647;
-          return seed / 2147483647;
-        };
-        for (let i = 0; i < 26; i++) {
-          const x = Math.floor(rnd() * TILE);
-          const y = Math.floor(rnd() * TILE);
-          const r = rnd();
-          g.fillStyle = r < 0.45 ? '#aed581' : (r < 0.8 ? '#689f38' : '#7cb342');
-          g.fillRect(x, y, 1, r < 0.45 ? 2 : 1);
-        }
-      });
+      tileCache['grass' + v] = ART.makeGrassTile(v);
     }
-    tileCache.dirt = makeTile((g) => {
-      g.fillStyle = '#d7b56d';
-      g.fillRect(0, 0, TILE, TILE);
-      let seed = 41;
-      const rnd = () => {
-        seed = (seed * 16807) % 2147483647;
-        return seed / 2147483647;
-      };
-      for (let i = 0; i < 22; i++) {
-        const x = Math.floor(rnd() * TILE);
-        const y = Math.floor(rnd() * TILE);
-        g.fillStyle = rnd() < 0.5 ? '#e6c988' : '#c29b5a';
-        g.fillRect(x, y, 1, 1);
-      }
-    });
+    tileCache.dirt = ART.makeDirtTile();
     tileCache.wall = makeTile(drawWallBase);
     tileCache.wallMoss = makeTile((g) => {
       drawWallBase(g);
@@ -1044,7 +613,7 @@
       g.fillStyle = '#0a0a0f';
       g.fillRect(0, 0, TILE, TILE);
     });
-    treeCache.push(makeBigTree(1), makeBigTree(2));
+    treeCache.push(ART.makeBigTree(1), ART.makeBigTree(2), ART.makeBigTree(3));
   }
 
   // ---------- map ----------
@@ -1174,6 +743,47 @@
       const w = p.w || 1, h = p.h || 1;
       for (let yy = 0; yy < h; yy++) {
         for (let xx = 0; xx < w; xx++) G.solidProps.add((p.x + xx) + ',' + (p.y + yy));
+      }
+    }
+    const occupied = new Set();
+    for (const p of D.PROPS) {
+      const w = p.w || 1, h = p.h || 1;
+      for (let yy = 0; yy < h; yy++) {
+        for (let xx = 0; xx < w; xx++) occupied.add((p.x + xx) + ',' + (p.y + yy));
+      }
+    }
+    const reserved = new Set();
+    const reserve = (x, y) => reserved.add(x + ',' + y);
+    for (const e of enemySpawns) reserve(e.x, e.y);
+    for (const c of D.CHESTS) reserve(c.x, c.y);
+    for (const f of fountainTiles) reserve(f.x, f.y);
+    reserve(spawnPoint.x, spawnPoint.y);
+    let seed = 0x51f15e;
+    const rnd = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+    const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+    for (let y = 7; y < MAP_H - 1; y++) {
+      for (let x = 1; x < MAP_W - 1; x++) {
+        if (grid[y][x] !== '.') continue;
+        const key = x + ',' + y;
+        if (occupied.has(key) || reserved.has(key) || G.solidProps.has(key)) continue;
+        let nearReserved = false;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (reserved.has((x + dx) + ',' + (y + dy))) nearReserved = true;
+          }
+        }
+        if (nearReserved) continue;
+        const chance = x < 10 && y < 18 ? 0.10 : (x > 30 ? 0.14 : 0.20);
+        if (rnd() > chance) continue;
+        let type;
+        if (x < 10 && y < 18) type = pick(['grave', 'bones', 'mushroom', 'rubble', 'flowers', 'pebbles']);
+        else if (x > 30) type = pick(['mushroom', 'bush', 'flowers', 'pebbles', 'puddle', 'rubble']);
+        else type = pick(['flowers', 'pebbles', 'bush', 'haystack', 'woodpile', 'campfire', 'mushroom']);
+        G.props.push({ type, x, y });
+        occupied.add(key);
       }
     }
   }
@@ -1871,15 +1481,29 @@
       for (const [ox, oy, fx, fy, fw, fh] of dirs) {
         const nx = tx + ox, ny = ty + oy;
         if (nx < 0 || ny < 0 || nx >= MAP_W || ny >= MAP_H) continue;
-        if (grid[ny][nx] === ',' || grid[ny][nx] === ' ') continue;
-        ctx.fillStyle = '#8bc34a';
-        ctx.fillRect(sx + fx, sy + fy, fw, fh);
-        ctx.fillStyle = '#689f38';
-        for (let i = 0; i < fw; i += 3) ctx.fillRect(sx + fx + i, sy + fy, 1, 1);
+        const near = grid[ny][nx];
+        if (near === ',' || near === ' ' || near === '~' || near === '_') continue;
+        const length = fw >= fh ? fw : fh;
+        for (let i = 0; i < length; i++) {
+          const h = ART.hash(tx * 16 + i, ty * 16 + fy + fx, 17);
+          if (h < 0.42) continue;
+          const len = 1 + Math.floor(h * 3);
+          ctx.fillStyle = h > 0.72 ? '#aed581' : '#689f38';
+          if (fw >= fh) {
+            const yy = fy === 0 ? sy : sy + TILE - len;
+            ctx.fillRect(sx + i, yy, 1, len);
+          } else {
+            const xx = fx === 0 ? sx : sx + TILE - len;
+            ctx.fillRect(xx, sy + i, len, 1);
+          }
+        }
       }
     } else {
       ctx.drawImage(tileCache['grass' + ((tx * 7 + ty * 13) % 5)], sx, sy);
-      if (ch === 'T') ctx.drawImage(treeCache[(tx + ty) % 2], sx - 8, sy - 16);
+      if (ch === 'T') {
+        const img = treeCache[(tx * 3 + ty * 5) % treeCache.length];
+        ctx.drawImage(img, sx + TILE / 2 - img.width / 2, sy + TILE - img.height);
+      }
     }
   }
   function renderMinimap() {
@@ -2023,7 +1647,7 @@
       ctx.fillRect(cx - 40, cy - 40, 80, 80);
     }
     for (const pr of G.props) {
-      if (['barrel', 'crate', 'grave', 'bones', 'sign', 'pillar', 'fence', 'mushroom', 'rubble', 'statue', 'brazier', 'obelisk', 'ruin', 'forge'].includes(pr.type)) {
+      if (['barrel', 'crate', 'grave', 'bones', 'sign', 'pillar', 'fence', 'mushroom', 'rubble', 'statue', 'brazier', 'obelisk', 'ruin', 'forge', 'bush', 'haystack', 'woodpile', 'campfire'].includes(pr.type)) {
         drawShadow(pr.x * TILE - cam.x + 1, pr.y * TILE - cam.y + 12, 14, 5);
       }
       if (pr.type === 'npc') drawShadow(pr.x * TILE - cam.x - 2, pr.y * TILE - cam.y + 14, 20, 6);
@@ -2055,11 +1679,22 @@
         const lift = ['lantern', 'obelisk', 'ruin', 'windmill', 'forge'].includes(pr.type) ? 8 : 0;
         let img = propCache[pr.type];
         if (Array.isArray(img)) img = img[Math.floor(G.time * 4) % img.length];
-        ctx.drawImage(img, pr.x * TILE - cam.x, pr.y * TILE - cam.y - lift);
+        if (pr.type === 'windmill' || pr.type === 'forge') {
+          const fw = (pr.w || 1) * TILE, fh = (pr.h || 1) * TILE;
+          const dx = pr.x * TILE - cam.x + (fw - img.width) / 2;
+          const dy = pr.y * TILE - cam.y + fh - img.height;
+          ctx.drawImage(img, Math.round(dx), Math.round(dy));
+        } else {
+          ctx.drawImage(img, pr.x * TILE - cam.x, pr.y * TILE - cam.y - lift);
+        }
         continue;
       }
       if (buildingCache[pr.type]) {
-        ctx.drawImage(buildingCache[pr.type], pr.x * TILE - cam.x, pr.y * TILE - cam.y - 8);
+        const img = buildingCache[pr.type];
+        const fw = (pr.w || 1) * TILE, fh = (pr.h || 1) * TILE;
+        const dx = pr.x * TILE - cam.x + (fw - img.width) / 2;
+        const dy = pr.y * TILE - cam.y + fh - img.height;
+        ctx.drawImage(img, Math.round(dx), Math.round(dy));
         continue;
       }
       if (pr.type === 'npc') {
@@ -2151,7 +1786,7 @@
     }
     const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95);
     vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(0,0,0,0.25)');
+    vg.addColorStop(1, 'rgba(0,0,0,0.12)');
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, W, H);
     if (G.mode === 'explore') renderMinimap();

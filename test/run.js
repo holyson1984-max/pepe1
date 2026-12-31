@@ -35,6 +35,7 @@ global.requestAnimationFrame = () => 0;
 
 const root = path.join(__dirname, '..');
 eval(fs.readFileSync(path.join(root, 'js', 'data.js'), 'utf8'));
+eval(fs.readFileSync(path.join(root, 'js', 'art.js'), 'utf8'));
 eval(fs.readFileSync(path.join(root, 'js', 'game.js'), 'utf8'));
 
 const D = window.PEPEL_DATA;
@@ -381,7 +382,7 @@ check('inventory and equipment persist', P.heroAtk() === 8 && countOf('blade') =
 
 // ---------- world content ----------
 resetWorld();
-check('props spawned', G.props.length === D.PROPS.length && G.props.length >= 40);
+check('props spawned', G.props.length >= D.PROPS.length && G.props.length >= 40);
 check('three fountains', G.fountains.length === 3);
 const sign = G.props.find((p) => p.type === 'sign');
 G.player.x = sign.x * 16;

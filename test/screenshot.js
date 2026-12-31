@@ -160,6 +160,7 @@ global.requestAnimationFrame = () => 0;
 
 const root = path.join(__dirname, '..');
 eval(fs.readFileSync(path.join(root, 'js', 'data.js'), 'utf8'));
+eval(fs.readFileSync(path.join(root, 'js', 'art.js'), 'utf8'));
 eval(fs.readFileSync(path.join(root, 'js', 'game.js'), 'utf8'));
 const P = window.PEPEL;
 const G = P.G;
@@ -191,3 +192,21 @@ for (const s of shots) {
   fs.writeFileSync(path.join(outDir, s.name + '.png'), encodePNG(elements.game));
   console.log('wrote', s.name + '.png');
 }
+const art = window.PEPEL_ART;
+const heroCtx = elements.game.getContext('2d');
+heroCtx.fillStyle = '#8bc34a';
+heroCtx.fillRect(0, 0, 480, 352);
+const poses = [
+  ['down', 0, false], ['up', 0, false], ['side', 0, false], ['side', 2, true],
+  ['down', 1, true], ['up', 1, true], ['side', 1, true], ['down', 3, false],
+];
+poses.forEach((pose, i) => {
+  const img = art.makeHero(pose[0], pose[1], pose[2]);
+  const x = 24 + (i % 4) * 120;
+  const y = 40 + Math.floor(i / 4) * 150;
+  heroCtx.fillStyle = 'rgba(0,0,0,0.18)';
+  heroCtx.fillRect(x + 12, y + 94, 72, 8);
+  heroCtx.drawImage(img, x, y, 96, 96);
+});
+fs.writeFileSync(path.join(outDir, 'hero.png'), encodePNG(elements.game));
+console.log('wrote hero.png');
