@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ПЕПЕЛ — прототип</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="wrap">
+    <h1 id="title">ПЕПЕЛ</h1>
+    <div id="hud">
+      <span id="hud-level">Ур. 1</span>
+      <span id="hud-hp">HP 24/24</span>
+      <span id="hud-mp">MP 8/8</span>
+      <span id="hud-souls">Души: 0</span>
+      <span id="hud-items"></span>
+    </div>
+    <canvas id="game" width="480" height="352"></canvas>
+    <p id="controls">WSAD/стрелки — движение · Space — атака · 1-3 — скиллы · 4/5 — предметы<br>Shift — рывок · I — инвентарь · Enter — фонтан/сундук · Esc — назад</p>
+  </main>
+  <script src="js/data.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,1238 @@
+'use strict';
+(() => {
+  const D = window.PEPEL_DATA;
+  const TILE = 16;
+  const VIEW_W = 30, VIEW_H = 22;
+  const W = VIEW_W * TILE, H = VIEW_H * TILE;
+  const MAP_W = 40, MAP_H = 30;
+  const SAVE_KEY = 'pepel_save_v3';
+  const MAX_LEVEL = 20;
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const hud = {
+    level: document.getElementById('hud-level'),
+    hp: document.getElementById('hud-hp'),
+    mp: document.getElementById('hud-mp'),
+    souls: document.getElementById('hud-souls'),
+    items: document.getElementById('hud-items'),
+  };
+
+  const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+  const center = (t) => t * TILE + TILE / 2;
+
+  const Sound = {
+    ctx: null,
+    init() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try { this.ctx = new AC(); } catch (e) { this.ctx = null; }
+    },
+    beep(freq, dur, type = 'square', vol = 0.04, slideTo = 0) {
+      if (!this.ctx) return;
+      try {
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, t);
+        if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g);
+        g.connect(this.ctx.destination);
+        o.start(t);
+        o.stop(t + dur);
+      } catch (e) { /* звук необязателен */ }
+    },
+    cursor() { this.beep(520, 0.05); },
+    confirm() { this.beep(780, 0.09); },
+    hit() { this.beep(180, 0.12, 'sawtooth', 0.05, 60); },
+    hurt() { this.beep(110, 0.18, 'sawtooth', 0.06, 50); },
+    fire() { this.beep(300, 0.25, 'sawtooth', 0.05, 500); },
+    heal() { this.beep(440, 0.1); this.beep(660, 0.15); },
+    death() { this.beep(220, 0.6, 'sawtooth', 0.06, 55); },
+    level() { this.beep(523, 0.1); this.beep(659, 0.1); this.beep(784, 0.2); },
+  };
+
+  // ---------- input ----------
+  const keys = new Set();
+  function normalizeKey(e) {
+    return e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  }
+  function onKeyDown(e) {
+    const k = normalizeKey(e);
+    if (k.startsWith('Arrow') || k === ' ' || k === 'Tab') e.preventDefault();
+    Sound.init();
+    if (!e.repeat && !keys.has(k)) handlePress(k);
+    keys.add(k);
+  }
+  function onKeyUp(e) { keys.delete(normalizeKey(e)); }
+
+  // ---------- sprites ----------
+  const spriteCache = {};
+  function prepareSprite(name) {
+    const s = D.sprites[name];
+    const c = document.createElement('canvas');
+    c.width = s.w;
+    c.height = s.h;
+    const g = c.getContext('2d');
+    for (let y = 0; y < s.h; y++) {
+      for (let x = 0; x < s.w; x++) {
+        const col = D.PAL[s.rows[y][x]];
+        if (col) {
+          g.fillStyle = col;
+          g.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+    spriteCache[name] = c;
+  }
+  function drawSprite(name, x, y, scale = 1, flip = false) {
+    const c = spriteCache[name];
+    if (!c) return;
+    if (flip) {
+      ctx.save();
+      ctx.translate(Math.round(x) + c.width * scale, Math.round(y));
+      ctx.scale(-1, 1);
+      ctx.drawImage(c, 0, 0, c.width * scale, c.height * scale);
+      ctx.restore();
+    } else {
+      ctx.drawImage(c, Math.round(x), Math.round(y), c.width * scale, c.height * scale);
+    }
+  }
+
+  // ---------- tiles ----------
+  const tileCache = {};
+  function makeTile(draw) {
+    const c = document.createElement('canvas');
+    c.width = TILE;
+    c.height = TILE;
+    const g = c.getContext('2d');
+    draw(g);
+    return c;
+  }
+  function drawWallBase(g) {
+    g.fillStyle = '#4a4a52';
+    g.fillRect(0, 0, TILE, TILE);
+    g.fillStyle = '#5d5d66';
+    g.fillRect(0, 0, TILE, 2);
+    g.fillStyle = '#33333a';
+    g.fillRect(0, 7, TILE, 1);
+    g.fillRect(0, 15, TILE, 1);
+    g.fillRect(7, 2, 1, 5);
+    g.fillRect(3, 8, 1, 7);
+    g.fillRect(12, 8, 1, 7);
+  }
+  function buildTiles() {
+    for (let v = 0; v < 3; v++) {
+      tileCache['grass' + v] = makeTile((g) => {
+        g.fillStyle = '#323e33';
+        g.fillRect(0, 0, TILE, TILE);
+        let seed = v * 97 + 13;
+        const rnd = () => {
+          seed = (seed * 16807) % 2147483647;
+          return seed / 2147483647;
+        };
+        for (let i = 0; i < 10; i++) {
+          const x = Math.floor(rnd() * TILE);
+          const y = Math.floor(rnd() * TILE);
+          g.fillStyle = rnd() < 0.5 ? '#3b4a3c' : '#2a352c';
+          g.fillRect(x, y, 1, 1);
+        }
+      });
+    }
+    tileCache.wall = makeTile(drawWallBase);
+    tileCache.cracked = makeTile((g) => {
+      drawWallBase(g);
+      g.strokeStyle = '#14121c';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(4, 2); g.lineTo(7, 7); g.lineTo(5, 12); g.lineTo(9, 15);
+      g.moveTo(12, 3); g.lineTo(9, 8); g.lineTo(13, 12);
+      g.stroke();
+    });
+    tileCache.gap = makeTile((g) => {
+      g.fillStyle = '#0a0a0f';
+      g.fillRect(0, 0, TILE, TILE);
+      g.fillStyle = '#3a2e22';
+      g.fillRect(0, 0, 2, TILE);
+      g.fillRect(14, 0, 2, TILE);
+      g.fillRect(2, 3, 4, 2);
+      g.fillRect(10, 11, 4, 2);
+    });
+    tileCache.floor = makeTile((g) => {
+      g.fillStyle = '#3a3a42';
+      g.fillRect(0, 0, TILE, TILE);
+      g.fillStyle = '#45454e';
+      g.fillRect(0, 0, TILE, 1);
+      g.fillRect(0, 0, 1, TILE);
+      g.fillStyle = '#33333a';
+      g.fillRect(0, 15, TILE, 1);
+      g.fillRect(15, 0, 1, TILE);
+    });
+    for (let f = 0; f < 2; f++) {
+      tileCache['water' + f] = makeTile((g) => {
+        g.fillStyle = '#22334a';
+        g.fillRect(0, 0, TILE, TILE);
+        g.fillStyle = '#2c4260';
+        for (let y = 2; y < TILE; y += 5) {
+          const off = ((Math.floor(y / 5) + f) % 2) ? 4 : 0;
+          g.fillRect(off, y, 6, 1);
+          g.fillRect((off + 9) % TILE, y, 4, 1);
+        }
+      });
+    }
+    tileCache.void = makeTile((g) => {
+      g.fillStyle = '#0a0a0f';
+      g.fillRect(0, 0, TILE, TILE);
+    });
+  }
+
+  // ---------- map ----------
+  const SOLID = new Set(['#', 'T', '~', ' ', '%', '_']);
+  let grid = [];
+  let enemySpawns = [];
+  let spawnPoint = { x: 20, y: 24 };
+  let fountainTile = { x: 20, y: 22 };
+  function parseMap() {
+    grid = [];
+    enemySpawns = [];
+    D.MAP_RAW.forEach((row, y) => {
+      const clean = row.replace(/ /g, '');
+      const line = [];
+      for (let x = 0; x < clean.length; x++) {
+        let ch = clean[x];
+        if (ch === 'S') { spawnPoint = { x, y }; ch = '.'; }
+        else if (ch === 'F') { fountainTile = { x, y }; ch = '.'; }
+        else if (D.ENEMY_DEFS[ch]) { enemySpawns.push({ x, y, code: ch }); ch = '.'; }
+        line.push(ch);
+      }
+      grid.push(line);
+    });
+  }
+  function isSolidTile(tx, ty) {
+    if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return true;
+    return SOLID.has(grid[ty][tx]);
+  }
+  function boxSolid(x, y, ignoreGaps = false) {
+    const bx = x + 3, by = y + 3, bw = 10, bh = 10;
+    const x0 = Math.floor(bx / TILE), y0 = Math.floor(by / TILE);
+    const x1 = Math.floor((bx + bw - 1) / TILE), y1 = Math.floor((by + bh - 1) / TILE);
+    for (let ty = y0; ty <= y1; ty++) {
+      for (let tx = x0; tx <= x1; tx++) {
+        if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return true;
+        const ch = grid[ty][tx];
+        if (SOLID.has(ch) && !(ignoreGaps && ch === '_')) return true;
+      }
+    }
+    return false;
+  }
+
+  // ---------- state ----------
+  const G = {
+    mode: 'title',
+    time: 0,
+    titleCursor: 0,
+    hero: null,
+    player: { x: 0, y: 0, dir: 'down', fx: 0, fy: 1, moving: false,
+      attackAnim: 0, spinAnim: 0, iframe: 0, hurtFlash: 0,
+      dashTime: 0, dashFX: 0, dashFY: 1, dashStartX: 0, dashStartY: 0 },
+    cd: { attack: 0, fire: 0, spin: 0, heal: 0, elixir: 0, dash: 0 },
+    camera: { x: 0, y: 0 },
+    enemies: [],
+    chests: [],
+    projectiles: [],
+    floats: [],
+    drop: null,
+    fountain: { x: 20, y: 22 },
+    bossDefeated: false,
+    abilities: { dash: false, hammer: false },
+    brokenRocks: [],
+    shake: 0,
+    toast: null,
+    menu: null,
+    invCursor: 0,
+    visited: new Set(),
+  };
+
+  function freshHero() {
+    return {
+      level: 1, maxHp: 24, hp: 24, maxMp: 8, mp: 8, atk: 5, def: 2,
+      souls: 0,
+      inventory: freshInventory(),
+    };
+  }
+  function freshInventory() {
+    const inv = [{ id: 'elixir', count: 2 }, { id: 'ether', count: 1 }, { id: 'rusty', equipped: true }];
+    while (inv.length < 12) inv.push(null);
+    return inv;
+  }
+  function toast(text) { G.toast = { text, until: G.time + 4 }; }
+  function addFloat(x, y, text, color) {
+    G.floats.push({ x, y, text, color, t0: G.time });
+  }
+  function spawnEnemies() {
+    G.enemies = enemySpawns.map((s) => {
+      const def = D.ENEMY_DEFS[s.code];
+      return {
+        code: s.code, def, name: def.name,
+        x: s.x * TILE, y: s.y * TILE,
+        hp: def.hp, maxHp: def.hp,
+        attackCd: randInt(0, 500) / 1000,
+        windup: 0, slam: false, bossTurn: 0, hurtFlash: 0,
+        wanderTimer: 0, wanderFX: 0, wanderFY: 0,
+      };
+    });
+    if (G.bossDefeated) G.enemies = G.enemies.filter((e) => !e.def.boss);
+  }
+  function spawnChests() {
+    G.chests = D.CHESTS.map((c) => ({ ...c, opened: false }));
+  }
+  function resetCd() {
+    for (const k of Object.keys(G.cd)) G.cd[k] = 0;
+  }
+  function newGame() {
+    G.hero = freshHero();
+    G.bossDefeated = false;
+    G.abilities = { dash: false, hammer: false };
+    G.brokenRocks = [];
+    G.drop = null;
+    G.projectiles = [];
+    G.floats = [];
+    G.visited = new Set();
+    parseMap();
+    G.fountain = { ...fountainTile };
+    spawnEnemies();
+    spawnChests();
+    resetCd();
+    G.player.x = spawnPoint.x * TILE;
+    G.player.y = spawnPoint.y * TILE;
+    G.player.dir = 'down';
+    G.player.fx = 0;
+    G.player.fy = 1;
+    G.player.dashTime = 0;
+    G.player.iframe = 0;
+    G.mode = 'explore';
+    toast('Замок на севере заперт треснувшими скалами. Исследуй окрестности.');
+    updateHUD();
+  }
+
+  // ---------- save / load ----------
+  function save() {
+    if (!G.hero) return;
+    const data = {
+      hero: G.hero,
+      fountain: G.fountain,
+      bossDefeated: G.bossDefeated,
+      drop: G.drop,
+      player: { x: G.player.x, y: G.player.y },
+      abilities: G.abilities,
+      brokenRocks: G.brokenRocks,
+      openedChests: G.chests.filter((c) => c.opened).map((c) => c.id),
+      visited: [...G.visited],
+    };
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { /* нет хранилища */ }
+  }
+  function hasSave() {
+    try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; }
+  }
+  function loadGame() {
+    let data = null;
+    try { data = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { data = null; }
+    if (!data) { newGame(); return; }
+    G.hero = data.hero;
+    G.fountain = data.fountain;
+    G.bossDefeated = !!data.bossDefeated;
+    G.drop = data.drop || null;
+    if (G.drop) G.drop.t0 = G.time;
+    G.abilities = data.abilities || { dash: false, hammer: false };
+    G.brokenRocks = data.brokenRocks || [];
+    G.visited = new Set(data.visited || []);
+    parseMap();
+    for (const [x, y] of G.brokenRocks) grid[y][x] = '.';
+    spawnEnemies();
+    spawnChests();
+    const opened = data.openedChests || [];
+    for (const c of G.chests) c.opened = opened.includes(c.id);
+    G.projectiles = [];
+    G.floats = [];
+    resetCd();
+    G.player.x = data.player.x;
+    G.player.y = data.player.y;
+    G.player.dir = 'down';
+    G.player.fx = 0;
+    G.player.fy = 1;
+    G.player.dashTime = 0;
+    G.player.iframe = 0;
+    G.mode = 'explore';
+    toast('Путь вспомнен. Фонтан ждёт.');
+    updateHUD();
+  }
+  function titleItems() {
+    const items = [{ label: 'Новая игра', action: newGame }];
+    if (hasSave()) items.push({ label: 'Продолжить', action: loadGame });
+    return items;
+  }
+
+  function countItem(id) {
+    const slot = G.hero.inventory.find((s) => s && s.id === id);
+    return slot ? (slot.count || 1) : 0;
+  }
+  function canAddItem(id) {
+    const def = D.ITEM_DEFS[id];
+    if (def.type === 'weapon') return G.hero.inventory.some((s) => !s);
+    return G.hero.inventory.some((s) => s && s.id === id) || G.hero.inventory.some((s) => !s);
+  }
+  function addItem(id, n = 1) {
+    if (!canAddItem(id)) return false;
+    const def = D.ITEM_DEFS[id];
+    if (def.type === 'weapon') {
+      const idx = G.hero.inventory.findIndex((s) => !s);
+      G.hero.inventory[idx] = { id };
+    } else {
+      const slot = G.hero.inventory.find((s) => s && s.id === id);
+      if (slot) slot.count = (slot.count || 1) + n;
+      else {
+        const idx = G.hero.inventory.findIndex((s) => !s);
+        G.hero.inventory[idx] = { id, count: n };
+      }
+    }
+    updateHUD();
+    return true;
+  }
+  function equippedWeapon() {
+    const slot = G.hero.inventory.find((s) => s && s.equipped);
+    return slot ? D.ITEM_DEFS[slot.id] : null;
+  }
+  function heroAtk() {
+    const w = equippedWeapon();
+    return G.hero.atk + (w && w.atk ? w.atk : 0);
+  }
+  function updateHUD() {
+    const h = G.hero;
+    if (!h) {
+      hud.level.textContent = '';
+      hud.hp.textContent = '';
+      hud.mp.textContent = '';
+      hud.souls.textContent = '';
+      hud.items.textContent = '';
+      return;
+    }
+    hud.level.textContent = `Ур. ${h.level}`;
+    hud.hp.textContent = `HP ${h.hp}/${h.maxHp}`;
+    hud.mp.textContent = `MP ${h.mp}/${h.maxMp}`;
+    hud.souls.textContent = `Души: ${h.souls}`;
+    hud.items.textContent = `Эликсир ×${countItem('elixir')} · Эфир ×${countItem('ether')}`;
+  }
+
+  // ---------- player ----------
+  function movePlayer(dt) {
+    const p = G.player;
+    let dx = 0, dy = 0;
+    if (keys.has('ArrowLeft') || keys.has('a')) dx--;
+    if (keys.has('ArrowRight') || keys.has('d')) dx++;
+    if (keys.has('ArrowUp') || keys.has('w')) dy--;
+    if (keys.has('ArrowDown') || keys.has('s')) dy++;
+    p.moving = !!(dx || dy);
+    if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
+    if (dx || dy) {
+      const len = Math.hypot(dx, dy) || 1;
+      p.fx = dx / len;
+      p.fy = dy / len;
+      if (dx < 0) p.dir = 'left';
+      else if (dx > 0) p.dir = 'right';
+      else if (dy < 0) p.dir = 'up';
+      else if (dy > 0) p.dir = 'down';
+    }
+    const speed = 64;
+    const nx = p.x + dx * speed * dt;
+    if (!boxSolid(nx, p.y)) p.x = nx;
+    const ny = p.y + dy * speed * dt;
+    if (!boxSolid(p.x, ny)) p.y = ny;
+    p.x = clamp(p.x, 0, MAP_W * TILE - TILE);
+    p.y = clamp(p.y, 0, MAP_H * TILE - TILE);
+  }
+  function startDash() {
+    const p = G.player;
+    if (!G.abilities.dash) { toast('Навык рывка ещё не найден.'); return; }
+    if (G.cd.dash > 0 || p.dashTime > 0) return;
+    p.dashFX = p.fx;
+    p.dashFY = p.fy;
+    p.dashTime = 0.18;
+    p.dashStartX = p.x;
+    p.dashStartY = p.y;
+    p.iframe = Math.max(p.iframe, 0.3);
+    G.cd.dash = 0.9;
+    Sound.beep(300, 0.15, 'square', 0.04, 300);
+  }
+  function updateDash(dt) {
+    const p = G.player;
+    const step = 400 * dt;
+    const nx = p.x + p.dashFX * step;
+    if (!boxSolid(nx, p.y, true)) p.x = nx;
+    const ny = p.y + p.dashFY * step;
+    if (!boxSolid(p.x, ny, true)) p.y = ny;
+    p.dashTime -= dt;
+    if (p.dashTime <= 0) {
+      const cx = Math.floor((p.x + 8) / TILE);
+      const cy = Math.floor((p.y + 8) / TILE);
+      if (grid[cy] && grid[cy][cx] === '_') {
+        p.x = p.dashStartX;
+        p.y = p.dashStartY;
+        addFloat(p.x + 8, p.y, 'Не хватило размаха!', '#e0653a');
+        damagePlayer(3);
+      }
+    }
+  }
+  function damagePlayer(dmg) {
+    const p = G.player, h = G.hero;
+    if (p.iframe > 0 || p.dashTime > 0) return false;
+    h.hp = Math.max(0, h.hp - dmg);
+    p.iframe = 0.6;
+    p.hurtFlash = 0.2;
+    G.shake = 0.25;
+    addFloat(p.x + 8, p.y - 4, `-${dmg}`, '#a33b3b');
+    Sound.hurt();
+    updateHUD();
+    if (h.hp <= 0) doDeath();
+    return true;
+  }
+
+  // ---------- combat ----------
+  function damageEnemy(e, dmg) {
+    e.hp -= dmg;
+    e.hurtFlash = 0.15;
+    addFloat(e.x + 8, e.y - 2, String(dmg), '#e8c95a');
+    Sound.hit();
+    if (e.hp <= 0) {
+      G.enemies = G.enemies.filter((o) => o !== e);
+      G.hero.souls += e.def.souls;
+      addFloat(e.x + 8, e.y - 12, `+${e.def.souls} душ`, '#e0653a');
+      if (e.def.boss) {
+        G.bossDefeated = true;
+        G.mode = 'victory';
+        addItem('axe');
+        addFloat(e.x + 8, e.y - 20, 'Эпическое: Топор стража!', D.RARITIES.epic.color);
+        Sound.level();
+      }
+      updateHUD();
+    }
+  }
+  function doAttack() {
+    const p = G.player;
+    if (G.cd.attack > 0 || p.dashTime > 0) return;
+    G.cd.attack = 0.35;
+    p.attackAnim = 0.15;
+    Sound.beep(240, 0.07, 'square', 0.03, 120);
+    const pcx = p.x + 8, pcy = p.y + 8;
+    for (const e of [...G.enemies]) {
+      const d = dist(pcx, pcy, e.x + 8, e.y + 8);
+      if (d < 28) {
+        const dot = ((e.x + 8 - pcx) * p.fx + (e.y + 8 - pcy) * p.fy) / (d || 1);
+        if (dot > 0.1) {
+          let dmg = Math.max(1, heroAtk() + randInt(0, 2) - e.def.def);
+          if (G.abilities.hammer) dmg += 2;
+          damageEnemy(e, dmg);
+        }
+      }
+    }
+    if (G.abilities.hammer) {
+      const tx = Math.floor((pcx + p.fx * 20) / TILE);
+      const ty = Math.floor((pcy + p.fy * 20) / TILE);
+      if (grid[ty] && grid[ty][tx] === '%') breakRock(tx, ty);
+    }
+  }
+  function breakRock(x, y) {
+    grid[y][x] = '.';
+    G.brokenRocks.push([x, y]);
+    addFloat(center(x), center(y), 'Скала разрушена', '#c9a27e');
+    Sound.beep(90, 0.2, 'sawtooth', 0.05, 40);
+    save();
+  }
+  function castFire() {
+    if (G.cd.fire > 0) return;
+    const p = G.player;
+    if (G.hero.mp < 3) { addFloat(p.x + 8, p.y, 'Нет маны', '#8f8a9d'); return; }
+    G.hero.mp -= 3;
+    G.cd.fire = 1.2;
+    G.projectiles.push({
+      x: p.x + 8 + p.fx * 10, y: p.y + 8 + p.fy * 10,
+      vx: p.fx * 220, vy: p.fy * 220, life: 1.2,
+    });
+    Sound.fire();
+    updateHUD();
+  }
+  function updateProjectiles(dt) {
+    for (const pr of [...G.projectiles]) {
+      pr.x += pr.vx * dt;
+      pr.y += pr.vy * dt;
+      pr.life -= dt;
+      let dead = pr.life <= 0 || isSolidTile(Math.floor(pr.x / TILE), Math.floor(pr.y / TILE));
+      if (!dead) {
+        for (const e of [...G.enemies]) {
+          if (dist(pr.x, pr.y, e.x + 8, e.y + 8) < 10) {
+            damageEnemy(e, 6 + 2 * G.hero.level);
+            dead = true;
+            break;
+          }
+        }
+      }
+      if (dead) G.projectiles = G.projectiles.filter((o) => o !== pr);
+    }
+  }
+  function castSpin() {
+    if (G.cd.spin > 0) return;
+    const p = G.player;
+    if (G.hero.mp < 5) { addFloat(p.x + 8, p.y, 'Нет маны', '#8f8a9d'); return; }
+    G.hero.mp -= 5;
+    G.cd.spin = 3;
+    p.spinAnim = 0.3;
+    const pcx = p.x + 8, pcy = p.y + 8;
+    for (const e of [...G.enemies]) {
+      if (dist(pcx, pcy, e.x + 8, e.y + 8) < 32) {
+        damageEnemy(e, Math.max(1, heroAtk() + randInt(0, 2) - e.def.def));
+      }
+    }
+    Sound.beep(300, 0.2, 'square', 0.04, 200);
+    updateHUD();
+  }
+  function castHeal() {
+    if (G.cd.heal > 0) return;
+    const p = G.player, h = G.hero;
+    if (h.mp < 4) { addFloat(p.x + 8, p.y, 'Нет маны', '#8f8a9d'); return; }
+    h.mp -= 4;
+    G.cd.heal = 6;
+    h.hp = Math.min(h.maxHp, h.hp + 10);
+    addFloat(p.x + 8, p.y - 4, '+10 HP', '#7aa56a');
+    Sound.heal();
+    updateHUD();
+  }
+  function removeOne(id) {
+    const idx = G.hero.inventory.findIndex((s) => s && s.id === id);
+    if (idx < 0) return false;
+    const slot = G.hero.inventory[idx];
+    slot.count = (slot.count || 1) - 1;
+    if (slot.count <= 0) G.hero.inventory[idx] = null;
+    return true;
+  }
+  function useElixir() {
+    if (G.cd.elixir > 0) return;
+    const p = G.player, h = G.hero;
+    if (countItem('elixir') <= 0) { addFloat(p.x + 8, p.y, 'Эликсиров нет', '#8f8a9d'); return; }
+    if (!removeOne('elixir')) return;
+    G.cd.elixir = 2;
+    h.hp = Math.min(h.maxHp, h.hp + 12);
+    addFloat(p.x + 8, p.y - 4, '+12 HP', '#7aa56a');
+    Sound.heal();
+    updateHUD();
+  }
+
+  function useEther() {
+    if (G.cd.elixir > 0) return;
+    const p = G.player, h = G.hero;
+    if (countItem('ether') <= 0) { addFloat(p.x + 8, p.y, 'Эфиров нет', '#8f8a9d'); return; }
+    if (!removeOne('ether')) return;
+    G.cd.elixir = 2;
+    h.mp = Math.min(h.maxMp, h.mp + 5);
+    addFloat(p.x + 8, p.y - 4, '+5 MP', '#6a8ab0');
+    Sound.heal();
+    updateHUD();
+  }
+
+  // ---------- enemies ----------
+  function moveEnemyDir(e, fx, fy, dt) {
+    const sp = e.def.speed * dt;
+    const nx = e.x + fx * sp;
+    if (!boxSolid(nx, e.y)) e.x = nx;
+    const ny = e.y + fy * sp;
+    if (!boxSolid(e.x, ny)) e.y = ny;
+  }
+  function startEnemyAttack(e) {
+    e.bossTurn++;
+    if (e.def.boss && e.bossTurn % 3 === 0) {
+      e.slam = true;
+      e.slamX = G.player.x + 8;
+      e.slamY = G.player.y + 8;
+      e.slamR = 36;
+      e.windup = 0.8;
+    } else {
+      e.slam = false;
+      e.windup = e.def.windup;
+    }
+    Sound.beep(140, 0.08, 'square', 0.03);
+  }
+  function enemyStrike(e) {
+    const pcx = G.player.x + 8, pcy = G.player.y + 8;
+    if (e.slam) {
+      if (dist(pcx, pcy, e.slamX, e.slamY) < e.slamR) {
+        const dmg = Math.max(1, Math.round((e.def.atk + randInt(0, 2) - G.hero.def) * 1.6));
+        damagePlayer(dmg);
+      }
+      e.attackCd = 2.2;
+      Sound.beep(80, 0.25, 'sawtooth', 0.06, 40);
+    } else {
+      if (dist(pcx, pcy, e.x + 8, e.y + 8) < e.def.range + 10) {
+        const dmg = Math.max(1, e.def.atk + randInt(0, 2) - G.hero.def);
+        damagePlayer(dmg);
+      }
+      e.attackCd = e.def.cd;
+    }
+    e.slam = false;
+  }
+  function updateEnemies(dt) {
+    const pcx = G.player.x + 8, pcy = G.player.y + 8;
+    for (const e of G.enemies) {
+      e.hurtFlash = Math.max(0, e.hurtFlash - dt);
+      e.attackCd = Math.max(0, e.attackCd - dt);
+      const d = dist(e.x + 8, e.y + 8, pcx, pcy);
+      if (e.windup > 0) {
+        e.windup -= dt;
+        if (e.windup <= 0) enemyStrike(e);
+        continue;
+      }
+      if (d < e.def.chase * TILE) {
+        if (d > e.def.range * 0.8) {
+          const dx = pcx - (e.x + 8), dy = pcy - (e.y + 8);
+          const len = Math.hypot(dx, dy) || 1;
+          moveEnemyDir(e, dx / len, dy / len, dt);
+        } else if (e.attackCd <= 0) {
+          startEnemyAttack(e);
+        }
+      } else {
+        e.wanderTimer -= dt;
+        if (e.wanderTimer <= 0) {
+          e.wanderTimer = randInt(800, 2000) / 1000;
+          const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 0]];
+          const [wx, wy] = dirs[randInt(0, 4)];
+          e.wanderFX = wx;
+          e.wanderFY = wy;
+        }
+        if (e.wanderFX || e.wanderFY) moveEnemyDir(e, e.wanderFX, e.wanderFY, dt * 0.4);
+      }
+      if (e.def.boss) {
+        e.x = clamp(e.x, 16 * TILE, 24 * TILE);
+        e.y = clamp(e.y, 2 * TILE, 6 * TILE);
+      }
+    }
+  }
+
+  // ---------- interaction ----------
+  function nearFountain() {
+    return dist(G.player.x + 8, G.player.y + 8, center(G.fountain.x), center(G.fountain.y)) < 24;
+  }
+  function nearChest() {
+    const p = G.player;
+    return G.chests.find((c) => !c.opened && dist(p.x + 8, p.y + 8, center(c.x), center(c.y)) < 20);
+  }
+  function openChest(c) {
+    const ct = c.contents;
+    if (ct.item && !canAddItem(ct.item)) { toast('Инвентарь полон! Освободи ячейку.'); return; }
+    c.opened = true;
+    if (ct.ability === 'dash') {
+      G.abilities.dash = true;
+      toast('Навык: Рывок! Shift — рывок, уклонение и прыжок через пропасть.');
+    } else if (ct.ability === 'hammer') {
+      G.abilities.hammer = true;
+      toast('Молот пепла! Атака разрушает треснувшие скалы.');
+    }
+    if (ct.souls) {
+      G.hero.souls += ct.souls;
+      addFloat(center(c.x), center(c.y), `+${ct.souls} душ`, '#e0653a');
+    }
+    if (ct.item) {
+      addItem(ct.item, ct.n || 1);
+      const def = D.ITEM_DEFS[ct.item];
+      if (def.type === 'weapon') {
+        const r = D.RARITIES[def.rarity];
+        addFloat(center(c.x), center(c.y) - 10, `${r.name}: ${def.name}`, r.color);
+      }
+    }
+    Sound.confirm();
+    save();
+    updateHUD();
+  }
+  function interact() {
+    if (nearFountain()) {
+      G.mode = 'fountain';
+      G.menu = { cursor: 0, msg: '' };
+      Sound.confirm();
+      return;
+    }
+    const chest = nearChest();
+    if (chest) openChest(chest);
+  }
+  function fountainSelect() {
+    const h = G.hero, m = G.menu;
+    if (m.cursor === 0) {
+      h.hp = h.maxHp;
+      h.mp = h.maxMp;
+      spawnEnemies();
+      save();
+      G.mode = 'explore';
+      G.menu = null;
+      toast('Отдых. HP/MP восстановлены, прогресс сохранён. Враги восстали.');
+      Sound.heal();
+    } else if (m.cursor === 1) {
+      if (h.level >= MAX_LEVEL) {
+        m.msg = 'Предел могущества.';
+      } else {
+        const cost = 15 * h.level;
+        if (h.souls < cost) {
+          m.msg = `Нужно душ: ${cost} (у тебя ${h.souls}).`;
+        } else {
+          h.souls -= cost;
+          h.level++;
+          h.maxHp += 5;
+          h.maxMp += 2;
+          h.atk += 2;
+          h.def += 1;
+          h.hp = h.maxHp;
+          h.mp = h.maxMp;
+          m.msg = `Уровень ${h.level}. Тело закаляется.`;
+          Sound.level();
+          save();
+        }
+      }
+    } else {
+      G.mode = 'explore';
+      G.menu = null;
+    }
+    updateHUD();
+  }
+
+  // ---------- death ----------
+  function doDeath() {
+    const h = G.hero;
+    G.drop = h.souls > 0 ? { x: G.player.x, y: G.player.y, amount: h.souls, t0: G.time } : null;
+    h.souls = 0;
+    G.projectiles = [];
+    G.mode = 'dead';
+    Sound.death();
+    updateHUD();
+  }
+  function respawn() {
+    const h = G.hero;
+    h.hp = h.maxHp;
+    h.mp = h.maxMp;
+    G.player.x = G.fountain.x * TILE;
+    G.player.y = G.fountain.y * TILE;
+    G.player.dashTime = 0;
+    G.player.iframe = 0;
+    spawnEnemies();
+    resetCd();
+    G.mode = 'explore';
+    toast('Ты очнулся у фонтана. Души остались на месте смерти.');
+    updateHUD();
+  }
+  function checkDrop() {
+    if (!G.drop || G.mode !== 'explore' || G.time - G.drop.t0 < 0.5) return;
+    if (dist(G.player.x + 8, G.player.y + 8, G.drop.x + 8, G.drop.y + 8) < 10) {
+      G.hero.souls += G.drop.amount;
+      toast(`Души возвращены: +${G.drop.amount}`);
+      Sound.confirm();
+      G.drop = null;
+      updateHUD();
+    }
+  }
+
+  function markVisited() {
+    const x0 = Math.max(0, Math.floor(G.camera.x / TILE));
+    const y0 = Math.max(0, Math.floor(G.camera.y / TILE));
+    for (let ty = y0; ty <= y0 + VIEW_H && ty < MAP_H; ty++) {
+      for (let tx = x0; tx <= x0 + VIEW_W && tx < MAP_W; tx++) {
+        G.visited.add(tx + ',' + ty);
+      }
+    }
+  }
+
+  // ---------- inventory ----------
+  function inventoryPress(k) {
+    if (k === 'Escape' || k === 'i' || k === 'Tab') { G.mode = 'explore'; return; }
+    if (k === 'ArrowLeft' || k === 'a') G.invCursor = (G.invCursor + 11) % 12;
+    else if (k === 'ArrowRight' || k === 'd') G.invCursor = (G.invCursor + 1) % 12;
+    else if (k === 'ArrowUp' || k === 'w') G.invCursor = (G.invCursor + 8) % 12;
+    else if (k === 'ArrowDown' || k === 's') G.invCursor = (G.invCursor + 4) % 12;
+    else if (k === 'Enter') { activateSlot(); return; }
+    else return;
+    Sound.cursor();
+  }
+  function activateSlot() {
+    const slot = G.hero.inventory[G.invCursor];
+    if (!slot) return;
+    const def = D.ITEM_DEFS[slot.id];
+    if (def.type === 'weapon') {
+      if (slot.equipped) slot.equipped = false;
+      else {
+        for (const s of G.hero.inventory) if (s) s.equipped = false;
+        slot.equipped = true;
+      }
+      Sound.confirm();
+      updateHUD();
+    } else if (slot.id === 'elixir') useElixir();
+    else if (slot.id === 'ether') useEther();
+  }
+
+  // ---------- input dispatch ----------
+  function handlePress(k) {
+    if (G.mode === 'title') {
+      const items = titleItems();
+      if (k === 'ArrowUp' || k === 'w') { G.titleCursor = (G.titleCursor + items.length - 1) % items.length; Sound.cursor(); }
+      else if (k === 'ArrowDown' || k === 's') { G.titleCursor = (G.titleCursor + 1) % items.length; Sound.cursor(); }
+      else if (k === 'Enter') { Sound.confirm(); items[G.titleCursor].action(); }
+    } else if (G.mode === 'explore') {
+      if (k === 'Enter') interact();
+      else if (k === ' ' || k === 'j') doAttack();
+      else if (k === '1') castFire();
+      else if (k === '2') castSpin();
+      else if (k === '3') castHeal();
+      else if (k === '4') useElixir();
+      else if (k === '5') useEther();
+      else if (k === 'Shift') startDash();
+      else if (k === 'i' || k === 'Tab') { G.mode = 'inventory'; G.invCursor = 0; Sound.confirm(); }
+    } else if (G.mode === 'fountain') {
+      if (k === 'Escape') { G.mode = 'explore'; G.menu = null; }
+      else if (k === 'ArrowUp' || k === 'w') { G.menu.cursor = (G.menu.cursor + 2) % 3; G.menu.msg = ''; Sound.cursor(); }
+      else if (k === 'ArrowDown' || k === 's') { G.menu.cursor = (G.menu.cursor + 1) % 3; G.menu.msg = ''; Sound.cursor(); }
+      else if (k === 'Enter') fountainSelect();
+    } else if (G.mode === 'inventory') {
+      inventoryPress(k);
+    } else if (G.mode === 'dead') {
+      if (k === 'Enter') respawn();
+    } else if (G.mode === 'victory') {
+      if (k === 'Enter') { G.mode = 'explore'; save(); }
+    }
+  }
+
+  // ---------- update ----------
+  function updateCamera() {
+    G.camera.x = clamp(G.player.x + 8 - W / 2, 0, MAP_W * TILE - W);
+    G.camera.y = clamp(G.player.y + 8 - H / 2, 0, MAP_H * TILE - H);
+  }
+  function update(dt) {
+    G.time += dt;
+    if (G.toast && G.time > G.toast.until) G.toast = null;
+    G.shake = Math.max(0, G.shake - dt);
+    for (const k of Object.keys(G.cd)) G.cd[k] = Math.max(0, G.cd[k] - dt);
+    const p = G.player;
+    p.attackAnim = Math.max(0, p.attackAnim - dt);
+    p.spinAnim = Math.max(0, p.spinAnim - dt);
+    p.iframe = Math.max(0, p.iframe - dt);
+    p.hurtFlash = Math.max(0, p.hurtFlash - dt);
+    G.floats = G.floats.filter((f) => G.time - f.t0 < 1);
+    if (G.mode === 'explore') {
+      if (p.dashTime > 0) updateDash(dt);
+      else movePlayer(dt);
+      markVisited();
+      updateProjectiles(dt);
+      updateEnemies(dt);
+      checkDrop();
+    }
+    updateCamera();
+    updateHUD();
+  }
+
+  // ---------- render ----------
+  function text(str, x, y, opts = {}) {
+    const size = opts.size || 10;
+    ctx.font = `${size}px "Courier New", monospace`;
+    ctx.fillStyle = opts.color || '#b9b3c7';
+    ctx.textAlign = opts.align || 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(str, x, y);
+  }
+  function drawTile(ch, tx, ty, sx, sy) {
+    if (ch === '#') ctx.drawImage(tileCache.wall, sx, sy);
+    else if (ch === '%') ctx.drawImage(tileCache.cracked, sx, sy);
+    else if (ch === '_') ctx.drawImage(tileCache.gap, sx, sy);
+    else if (ch === '~') ctx.drawImage(tileCache['water' + (Math.floor(G.time * 2 + tx + ty) % 2)], sx, sy);
+    else if (ch === '=') ctx.drawImage(tileCache.floor, sx, sy);
+    else if (ch === ' ') ctx.drawImage(tileCache.void, sx, sy);
+    else {
+      ctx.drawImage(tileCache['grass' + ((tx * 7 + ty * 13) % 3)], sx, sy);
+      if (ch === 'T') drawSprite('tree', sx, sy);
+    }
+  }
+  function renderMinimap() {
+    const s = 2, mw = MAP_W * s, mh = MAP_H * s;
+    const mx = W - mw - 6, my = 6;
+    ctx.fillStyle = 'rgba(10,10,15,0.8)';
+    ctx.fillRect(mx - 2, my - 2, mw + 4, mh + 4);
+    for (let ty = 0; ty < MAP_H; ty++) {
+      for (let tx = 0; tx < MAP_W; tx++) {
+        if (!G.visited.has(tx + ',' + ty)) continue;
+        const ch = grid[ty][tx];
+        let color = '#323e33';
+        if (ch === '#' || ch === '%') color = '#4a4a52';
+        else if (ch === 'T') color = '#1f2e22';
+        else if (ch === '~') color = '#22334a';
+        else if (ch === '_') color = '#0a0a0f';
+        else if (ch === '=') color = '#3a3a42';
+        ctx.fillStyle = color;
+        ctx.fillRect(mx + tx * s, my + ty * s, s, s);
+      }
+    }
+    for (const c of G.chests) {
+      if (c.opened || !G.visited.has(c.x + ',' + c.y)) continue;
+      ctx.fillStyle = '#e8c95a';
+      ctx.fillRect(mx + c.x * s, my + c.y * s, s, s);
+    }
+    ctx.fillStyle = '#e0653a';
+    ctx.fillRect(mx + G.fountain.x * s, my + G.fountain.y * s, s, s);
+    for (const e of G.enemies) {
+      const ex = Math.floor(e.x / TILE), ey = Math.floor(e.y / TILE);
+      if (!G.visited.has(ex + ',' + ey)) continue;
+      ctx.fillStyle = e.def.boss ? '#e0653a' : '#a33b3b';
+      const es = e.def.boss ? 3 : 2;
+      ctx.fillRect(mx + ex * s, my + ey * s, es, es);
+    }
+    if (G.drop) {
+      ctx.fillStyle = '#e8c95a';
+      ctx.fillRect(mx + Math.floor(G.drop.x / TILE) * s, my + Math.floor(G.drop.y / TILE) * s, s, s);
+    }
+    ctx.fillStyle = '#f0ecff';
+    ctx.fillRect(mx + Math.floor((G.player.x + 8) / TILE) * s - 1, my + Math.floor((G.player.y + 8) / TILE) * s - 1, 3, 3);
+    ctx.strokeStyle = '#3a3547';
+    ctx.strokeRect(mx - 2.5, my - 2.5, mw + 5, mh + 5);
+  }
+  function renderInventory() {
+    ctx.fillStyle = 'rgba(0,0,0,0.65)';
+    ctx.fillRect(0, 0, W, H);
+    const pw = 280, ph = 282, px = (W - pw) / 2, py = (H - ph) / 2;
+    ctx.fillStyle = '#14121c';
+    ctx.fillRect(px, py, pw, ph);
+    ctx.strokeStyle = '#3a3547';
+    ctx.strokeRect(px + 0.5, py + 0.5, pw - 1, ph - 1);
+    text('Инвентарь', W / 2, py + 10, { size: 14, align: 'center', color: '#e0653a' });
+    const slot = 48, gap = 8, gx = px + 32, gy = py + 34;
+    for (let i = 0; i < 12; i++) {
+      const sx = gx + (i % 4) * (slot + gap);
+      const sy = gy + Math.floor(i / 4) * (slot + gap);
+      ctx.fillStyle = '#1c1a26';
+      ctx.fillRect(sx, sy, slot, slot);
+      ctx.strokeStyle = i === G.invCursor ? '#e8c95a' : '#3a3547';
+      ctx.strokeRect(sx + 0.5, sy + 0.5, slot - 1, slot - 1);
+      const it = G.hero.inventory[i];
+      if (it) {
+        const def = D.ITEM_DEFS[it.id];
+        const rColor = def.rarity ? D.RARITIES[def.rarity].color : '#c9c2d6';
+        text(def.short, sx + slot / 2, sy + slot / 2 - 6, { size: 9, align: 'center', color: rColor });
+        if (it.count > 1) text(`×${it.count}`, sx + slot - 6, sy + slot - 12, { size: 9, align: 'right', color: '#8f8a9d' });
+        if (it.equipped) text('*', sx + 4, sy + 3, { size: 9, color: '#e8c95a' });
+      }
+    }
+    const cur = G.hero.inventory[G.invCursor];
+    if (cur) {
+      const def = D.ITEM_DEFS[cur.id];
+      const rName = def.rarity ? D.RARITIES[def.rarity].name + ' · ' : '';
+      const extra = def.type === 'weapon' ? ` · АТК +${def.atk}` : (cur.count > 1 ? ` · ×${cur.count}` : '');
+      const rColor = def.rarity ? D.RARITIES[def.rarity].color : '#c9a27e';
+      text(`${rName}${def.name}${extra}`, W / 2, gy + 168, { size: 11, align: 'center', color: rColor });
+      text(def.desc, W / 2, gy + 186, { size: 10, align: 'center' });
+    } else {
+      text('Пустая ячейка', W / 2, gy + 168, { size: 11, align: 'center', color: '#55505f' });
+    }
+    const w = equippedWeapon();
+    text(`АТК: ${heroAtk()} · Оружие: ${w ? w.name : '—'}`, W / 2, py + ph - 40, { size: 10, align: 'center', color: '#8f8a9d' });
+    text('Enter — использовать/экипировать · Esc — закрыть', W / 2, py + ph - 20, { size: 9, align: 'center', color: '#55505f' });
+  }
+  function renderSkillBar() {
+    const h = G.hero;
+    const items = [
+      { k: '1', name: 'Пламя', cd: G.cd.fire, ok: h.mp >= 3 },
+      { k: '2', name: 'Вихрь', cd: G.cd.spin, ok: h.mp >= 5 },
+      { k: '3', name: 'Лечение', cd: G.cd.heal, ok: h.mp >= 4 },
+      { k: '4', name: `Эликсир ×${countItem('elixir')}`, cd: G.cd.elixir, ok: countItem('elixir') > 0 },
+      { k: '5', name: `Эфир ×${countItem('ether')}`, cd: G.cd.elixir, ok: countItem('ether') > 0 },
+    ];
+    if (G.abilities.dash) items.push({ k: 'Shift', name: 'Рывок', cd: G.cd.dash, ok: true });
+    ctx.fillStyle = 'rgba(10,10,15,0.85)';
+    ctx.fillRect(0, H - 18, W, 18);
+    let x = 8;
+    ctx.font = '10px "Courier New", monospace';
+    for (const it of items) {
+      const label = `${it.k} ${it.name}`;
+      const color = (!it.ok || it.cd > 0) ? '#55505f' : '#c9c2d6';
+      text(label, x, H - 14, { size: 10, color });
+      x += ctx.measureText(label).width + 16;
+    }
+  }
+  function renderWorld() {
+    const cam = G.camera, p = G.player;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    if (G.shake > 0) ctx.translate(randInt(-2, 2), randInt(-2, 2));
+    const x0 = Math.floor(cam.x / TILE), y0 = Math.floor(cam.y / TILE);
+    for (let ty = y0; ty <= y0 + VIEW_H; ty++) {
+      for (let tx = x0; tx <= x0 + VIEW_W; tx++) {
+        const ch = (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) ? ' ' : grid[ty][tx];
+        drawTile(ch, tx, ty, tx * TILE - cam.x, ty * TILE - cam.y);
+      }
+    }
+    if (G.drop) {
+      const pulse = 0.5 + 0.5 * Math.sin(G.time * 4);
+      ctx.fillStyle = `rgba(224,101,58,${(0.3 + pulse * 0.5).toFixed(2)})`;
+      ctx.fillRect(G.drop.x - cam.x + 5, G.drop.y - cam.y + 5, 6, 6);
+      ctx.fillStyle = '#e8c95a';
+      ctx.fillRect(G.drop.x - cam.x + 7, G.drop.y - cam.y + 7, 2, 2);
+    }
+    for (const c of G.chests) {
+      ctx.globalAlpha = c.opened ? 0.35 : 1;
+      drawSprite('chest', c.x * TILE - cam.x, c.y * TILE - cam.y);
+      ctx.globalAlpha = 1;
+    }
+    drawSprite(Math.floor(G.time * 3) % 2 ? 'fountainB' : 'fountainA', G.fountain.x * TILE - cam.x, G.fountain.y * TILE - cam.y);
+    for (const e of G.enemies) {
+      if (e.hurtFlash > 0) ctx.globalAlpha = 0.5;
+      drawSprite(e.def.sprite, e.x - cam.x, e.y - cam.y);
+      ctx.globalAlpha = 1;
+      if (e.hp < e.maxHp) {
+        ctx.fillStyle = '#3a2430';
+        ctx.fillRect(e.x - cam.x + 2, e.y - cam.y - 4, 12, 2);
+        ctx.fillStyle = '#a33b3b';
+        ctx.fillRect(e.x - cam.x + 2, e.y - cam.y - 4, 12 * Math.max(0, e.hp) / e.maxHp, 2);
+      }
+      if (e.windup > 0) {
+        if (e.slam) {
+          ctx.fillStyle = 'rgba(163,59,59,0.15)';
+          ctx.strokeStyle = 'rgba(163,59,59,0.8)';
+          ctx.beginPath();
+          ctx.arc(e.slamX - cam.x, e.slamY - cam.y, e.slamR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          text('!', e.x - cam.x + 8, e.y - cam.y - 12, { size: 12, align: 'center', color: '#a33b3b' });
+        }
+      }
+    }
+    for (const pr of G.projectiles) {
+      ctx.fillStyle = '#e0653a';
+      ctx.fillRect(pr.x - cam.x - 2, pr.y - cam.y - 2, 4, 4);
+      ctx.fillStyle = '#e8c95a';
+      ctx.fillRect(pr.x - cam.x - 1, pr.y - cam.y - 1, 2, 2);
+    }
+    ctx.globalAlpha = p.iframe > 0 && Math.sin(G.time * 40) > 0 ? 0.4 : 1;
+    const pname = p.dir === 'up' ? 'heroUp' : 'heroDown';
+    drawSprite(pname, p.x - cam.x, p.y - cam.y, 1, p.dir === 'left');
+    ctx.globalAlpha = 1;
+    if (p.attackAnim > 0) {
+      const ang = Math.atan2(p.fy, p.fx);
+      ctx.strokeStyle = 'rgba(201,194,214,0.8)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(p.x + 8 - cam.x, p.y + 8 - cam.y, 20, ang - 0.7, ang + 0.7);
+      ctx.stroke();
+    }
+    if (p.spinAnim > 0) {
+      ctx.strokeStyle = 'rgba(232,201,90,0.7)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(p.x + 8 - cam.x, p.y + 8 - cam.y, 26, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (const f of G.floats) {
+      const age = G.time - f.t0;
+      ctx.globalAlpha = Math.max(0, 1 - age);
+      text(f.text, f.x - cam.x, f.y - cam.y - age * 16, { size: 10, align: 'center', color: f.color });
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+    if (G.mode === 'explore') renderMinimap();
+    if (G.mode === 'explore') {
+      if (nearFountain()) text('Enter — фонтан', W / 2, 8, { size: 10, align: 'center', color: '#e8c95a' });
+      else if (nearChest()) text('Enter — сундук', W / 2, 8, { size: 10, align: 'center', color: '#e8c95a' });
+    }
+    if (G.toast) {
+      ctx.fillStyle = 'rgba(10,10,15,0.85)';
+      ctx.fillRect(8, H - 48, W - 16, 22);
+      text(G.toast.text, W / 2, H - 43, { size: 10, align: 'center', color: '#c9c2d6' });
+    }
+    if (G.hero) renderSkillBar();
+  }
+  function renderTitle() {
+    ctx.fillStyle = '#0a0a0f';
+    ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 40; i++) {
+      const x = (i * 53 + Math.sin(G.time * 0.5 + i) * 20 + W) % W;
+      const y = H - ((G.time * 20 + i * 37) % (H + 40));
+      const a = 0.3 + 0.7 * Math.abs(Math.sin(G.time + i));
+      ctx.fillStyle = `rgba(224,101,58,${a.toFixed(2)})`;
+      ctx.fillRect(x, y, 2, 2);
+    }
+    text('П Е П Е Л', W / 2, 90, { size: 36, align: 'center', color: '#a33b3b' });
+    text('экшен-RPG · метroidvania-прототип', W / 2, 140, { size: 11, align: 'center', color: '#55505f' });
+    titleItems().forEach((it, i) => text(it.label, W / 2, 200 + i * 24, { size: 14, align: 'center', color: i === G.titleCursor ? '#e8c95a' : '#8f8a9d' }));
+    text('WSAD · Space атака · 1-3 скиллы · Shift рывок', W / 2, H - 24, { size: 10, align: 'center', color: '#55505f' });
+  }
+  function renderFountainMenu() {
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(0, 0, W, H);
+    const px = W / 2 - 130, py = 90, pw = 260, ph = 170;
+    ctx.fillStyle = '#14121c';
+    ctx.fillRect(px, py, pw, ph);
+    ctx.strokeStyle = '#3a3547';
+    ctx.strokeRect(px + 0.5, py + 0.5, pw - 1, ph - 1);
+    text('Фонтан', W / 2, py + 12, { size: 14, align: 'center', color: '#e0653a' });
+    const opts = ['Отдохнуть у фонтана', 'Повысить уровень', 'Уйти'];
+    opts.forEach((o, i) => text(o, px + 24, py + 44 + i * 24, { size: 12, color: i === G.menu.cursor ? '#e8c95a' : '#8f8a9d' }));
+    text(`Души: ${G.hero.souls} · уровень: ${15 * G.hero.level}`, W / 2, py + 124, { size: 10, align: 'center' });
+    if (G.menu.msg) text(G.menu.msg, W / 2, py + 144, { size: 10, align: 'center', color: '#c9a27e' });
+  }
+  function renderDead() {
+    ctx.fillStyle = 'rgba(20,0,0,0.85)';
+    ctx.fillRect(0, 0, W, H);
+    text('Ты пал.', W / 2, H / 2 - 30, { size: 28, align: 'center', color: '#a33b3b' });
+    text('Твои души остались там, где ты упал.', W / 2, H / 2 + 14, { size: 11, align: 'center' });
+    text('Enter — очнуться у фонтана', W / 2, H / 2 + 40, { size: 11, align: 'center', color: '#55505f' });
+  }
+  function renderVictory() {
+    ctx.fillStyle = 'rgba(0,0,0,0.75)';
+    ctx.fillRect(0, 0, W, H);
+    text('Страж Пепла повержен', W / 2, H / 2 - 40, { size: 22, align: 'center', color: '#e8c95a' });
+    text('Пелена над Лорном рассеялась... пока.', W / 2, H / 2, { size: 12, align: 'center' });
+    text(`Души: ${G.hero.souls} · Уровень: ${G.hero.level}`, W / 2, H / 2 + 26, { size: 11, align: 'center' });
+    text('Enter — продолжить путь', W / 2, H / 2 + 52, { size: 11, align: 'center', color: '#55505f' });
+  }
+  function render() {
+    if (G.mode === 'title') renderTitle();
+    else {
+      renderWorld();
+      if (G.mode === 'fountain') renderFountainMenu();
+      else if (G.mode === 'inventory') renderInventory();
+      else if (G.mode === 'dead') renderDead();
+      else if (G.mode === 'victory') renderVictory();
+    }
+  }
+
+  let last = 0;
+  function frame(ts) {
+    const dt = Math.min(0.05, (ts - last) / 1000 || 0);
+    last = ts;
+    update(dt);
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', () => keys.clear());
+
+  parseMap();
+  Object.keys(D.sprites).forEach(prepareSprite);
+  buildTiles();
+  updateHUD();
+  requestAnimationFrame(frame);
+
+  window.PEPEL = {
+    G, update, render, onKeyDown, onKeyUp,
+    newGame, loadGame, save, spawnEnemies, spawnChests, parseMap,
+    heroAtk, countItem,
+  };
+})();
