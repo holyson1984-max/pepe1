@@ -108,6 +108,41 @@
       ctx.drawImage(c, Math.round(x), Math.round(y), c.width * scale, c.height * scale);
     }
   }
+  const silhouetteCache = new Map();
+  function getSilhouette(img) {
+    if (silhouetteCache.has(img)) return silhouetteCache.get(img);
+    const c = document.createElement('canvas');
+    c.width = img.width;
+    c.height = img.height;
+    if (img.data) {
+      const data = new Uint8ClampedArray(img.data.length);
+      for (let i = 0; i < img.data.length; i += 4) {
+        if (!img.data[i + 3]) continue;
+        data[i] = 20;
+        data[i + 1] = 18;
+        data[i + 2] = 28;
+        data[i + 3] = Math.min(180, img.data[i + 3]);
+      }
+      c.data = data;
+    } else {
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = 'source-in';
+      g.fillStyle = 'rgba(20,18,28,0.7)';
+      g.fillRect(0, 0, c.width, c.height);
+    }
+    silhouetteCache.set(img, c);
+    return c;
+  }
+  function drawExtruded(img, x, y, depth = 1) {
+    const sil = getSilhouette(img);
+    for (let i = depth; i >= 1; i--) ctx.drawImage(sil, Math.round(x + i), Math.round(y + i));
+    ctx.drawImage(img, Math.round(x), Math.round(y));
+  }
+  function drawSpriteExtruded(name, x, y, depth = 1) {
+    const c = spriteCache[name];
+    if (c) drawExtruded(c, Math.round(x), Math.round(y), depth);
+  }
 
   // ---------- tiles ----------
   const tileCache = {};
@@ -152,7 +187,7 @@
     return c;
   }
   function drawShadow(x, y, w, h) {
-    ctx.drawImage(getShadow(w, h), Math.round(x), Math.round(y));
+    ctx.drawImage(getShadow(w, h), Math.round(x + 2), Math.round(y + 1));
   }
   const buildingCache = {};
   function getHeroSprite(dir, frame, attack) {
@@ -1500,10 +1535,6 @@
       }
     } else {
       ctx.drawImage(tileCache['grass' + ((tx * 7 + ty * 13) % 5)], sx, sy);
-      if (ch === 'T') {
-        const img = treeCache[(tx * 3 + ty * 5) % treeCache.length];
-        ctx.drawImage(img, sx + TILE / 2 - img.width / 2, sy + TILE - img.height);
-      }
     }
   }
   function renderMinimap() {
@@ -1617,10 +1648,18 @@
     ctx.save();
     if (G.shake > 0) ctx.translate(randInt(-2, 2), randInt(-2, 2));
     const x0 = Math.floor(cam.x / TILE), y0 = Math.floor(cam.y / TILE);
+    const renderables = [];
     for (let ty = y0; ty <= y0 + VIEW_H; ty++) {
       for (let tx = x0; tx <= x0 + VIEW_W; tx++) {
         const ch = (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) ? ' ' : grid[ty][tx];
-        drawTile(ch, tx, ty, tx * TILE - cam.x, ty * TILE - cam.y);
+        const sx = tx * TILE - cam.x, sy = ty * TILE - cam.y;
+        drawTile(ch, tx, ty, sx, sy);
+        if (ch === 'T') {
+          const img = treeCache[(tx * 3 + ty * 5) % treeCache.length];
+          const dx = sx + TILE / 2 - img.width / 2;
+          const dy = sy + TILE - img.height;
+          renderables.push({ depth: (ty + 1) * TILE, draw: () => drawExtruded(img, dx, dy, 3) });
+        }
       }
     }
     for (const pr of G.props) {
@@ -1666,15 +1705,7 @@
       ctx.fillStyle = '#e8c95a';
       ctx.fillRect(G.drop.x - cam.x + 7, G.drop.y - cam.y + 7, 2, 2);
     }
-    for (const c of G.chests) {
-      ctx.globalAlpha = c.opened ? 0.35 : 1;
-      drawSprite('chest', c.x * TILE - cam.x, c.y * TILE - cam.y);
-      ctx.globalAlpha = 1;
-    }
-    for (const f of G.fountains) {
-      drawSprite(Math.floor(G.time * 3) % 2 ? 'fountainB' : 'fountainA', f.x * TILE - cam.x, f.y * TILE - cam.y);
-    }
-    for (const pr of G.props) {
+    const drawProp = (pr) => {
       if (propCache[pr.type]) {
         const lift = ['lantern', 'obelisk', 'ruin', 'windmill', 'forge'].includes(pr.type) ? 8 : 0;
         let img = propCache[pr.type];
@@ -1683,38 +1714,88 @@
           const fw = (pr.w || 1) * TILE, fh = (pr.h || 1) * TILE;
           const dx = pr.x * TILE - cam.x + (fw - img.width) / 2;
           const dy = pr.y * TILE - cam.y + fh - img.height;
-          ctx.drawImage(img, Math.round(dx), Math.round(dy));
+          drawExtruded(img, dx, dy, 3);
         } else {
-          ctx.drawImage(img, pr.x * TILE - cam.x, pr.y * TILE - cam.y - lift);
+          drawExtruded(img, pr.x * TILE - cam.x, pr.y * TILE - cam.y - lift, 1);
         }
-        continue;
+        return;
       }
       if (buildingCache[pr.type]) {
         const img = buildingCache[pr.type];
         const fw = (pr.w || 1) * TILE, fh = (pr.h || 1) * TILE;
         const dx = pr.x * TILE - cam.x + (fw - img.width) / 2;
         const dy = pr.y * TILE - cam.y + fh - img.height;
-        ctx.drawImage(img, Math.round(dx), Math.round(dy));
-        continue;
+        drawExtruded(img, dx, dy, 3);
+        return;
       }
       if (pr.type === 'npc') {
         const img = getNPCSprite(pr.variant === 1 ? 1 : 0);
         const nox = (img.width - 16) / 2, noy = img.height - 16;
         const bob = Math.round(Math.sin(G.time * 2 + pr.x));
-        ctx.drawImage(img, Math.round(pr.x * TILE - cam.x - nox), Math.round(pr.y * TILE - cam.y - noy + bob));
-        continue;
+        drawExtruded(img, pr.x * TILE - cam.x - nox, pr.y * TILE - cam.y - noy + bob, 1);
+        return;
       }
       let name = pr.type;
       if (pr.type === 'torch') name = Math.floor(G.time * 6) % 2 ? 'torchB' : 'torchA';
-      drawSprite(name, pr.x * TILE - cam.x, pr.y * TILE - cam.y);
+      drawSpriteExtruded(name, pr.x * TILE - cam.x, pr.y * TILE - cam.y, 1);
+    };
+    for (const c of G.chests) {
+      renderables.push({ depth: c.y * TILE + TILE, draw: () => {
+        ctx.globalAlpha = c.opened ? 0.35 : 1;
+        drawSpriteExtruded('chest', c.x * TILE - cam.x, c.y * TILE - cam.y, 1);
+        ctx.globalAlpha = 1;
+      } });
+    }
+    for (const f of G.fountains) {
+      renderables.push({ depth: f.y * TILE + TILE, draw: () => {
+        drawSpriteExtruded(Math.floor(G.time * 3) % 2 ? 'fountainB' : 'fountainA', f.x * TILE - cam.x, f.y * TILE - cam.y, 1);
+      } });
+    }
+    for (const pr of G.props) {
+      renderables.push({ depth: pr.y * TILE + (pr.h || 1) * TILE, draw: () => drawProp(pr) });
     }
     for (const e of G.enemies) {
-      const img = getEnemySprite(e);
-      const eox = (img.width - 16) / 2, eoy = img.height - 16;
-      if (e.hurtFlash > 0) ctx.globalAlpha = 0.5;
-      const bob = Math.round(Math.sin(G.time * 3 + e.x * 0.1));
-      ctx.drawImage(img, Math.round(e.x - cam.x - eox), Math.round(e.y - cam.y - eoy + bob));
+      renderables.push({ depth: e.y + 16, draw: () => {
+        const img = getEnemySprite(e);
+        const eox = (img.width - 16) / 2, eoy = img.height - 16;
+        if (e.hurtFlash > 0) ctx.globalAlpha = 0.5;
+        const bob = Math.round(Math.sin(G.time * 3 + e.x * 0.1));
+        drawExtruded(img, e.x - cam.x - eox, e.y - cam.y - eoy + bob, 2);
+        ctx.globalAlpha = 1;
+      } });
+    }
+    for (const pr of G.projectiles) {
+      renderables.push({ depth: pr.y, draw: () => {
+        ctx.fillStyle = '#e0653a';
+        ctx.fillRect(pr.x - cam.x - 2, pr.y - cam.y - 2, 4, 4);
+        ctx.fillStyle = '#e8c95a';
+        ctx.fillRect(pr.x - cam.x - 1, pr.y - cam.y - 1, 2, 2);
+      } });
+    }
+    renderables.push({ depth: p.y + 16, draw: () => {
+      ctx.globalAlpha = p.iframe > 0 && Math.sin(G.time * 40) > 0 ? 0.4 : 1;
+      const heroDir = p.dir === 'up' ? 'up' : (p.dir === 'left' || p.dir === 'right' ? 'side' : 'down');
+      const heroFrame = p.moving ? Math.floor(p.walkPhase / 0.12) % 4 : 0;
+      const heroImg = getHeroSprite(heroDir, heroFrame, p.attackAnim > 0);
+      const heroOX = (heroImg.width - 16) / 2, heroOY = heroImg.height - 16;
+      const heroDX = Math.round(p.x - cam.x - heroOX), heroDY = Math.round(p.y - cam.y - heroOY);
+      if (p.dir === 'left') {
+        ctx.save();
+        ctx.translate(heroDX + heroImg.width, heroDY);
+        ctx.scale(-1, 1);
+        ctx.drawImage(getSilhouette(heroImg), 2, 2);
+        ctx.drawImage(heroImg, 0, 0);
+        ctx.restore();
+      } else {
+        drawExtruded(heroImg, heroDX, heroDY, 2);
+      }
       ctx.globalAlpha = 1;
+    } });
+    renderables.sort((a, b) => a.depth - b.depth);
+    for (const r of renderables) r.draw();
+    for (const e of G.enemies) {
+      const img = getEnemySprite(e);
+      const eoy = img.height - 16;
       if (e.hp < e.maxHp) {
         ctx.fillStyle = '#3a2430';
         ctx.fillRect(e.x - cam.x + 2, e.y - cam.y - eoy - 4, 12, 2);
@@ -1734,28 +1815,6 @@
         }
       }
     }
-    for (const pr of G.projectiles) {
-      ctx.fillStyle = '#e0653a';
-      ctx.fillRect(pr.x - cam.x - 2, pr.y - cam.y - 2, 4, 4);
-      ctx.fillStyle = '#e8c95a';
-      ctx.fillRect(pr.x - cam.x - 1, pr.y - cam.y - 1, 2, 2);
-    }
-    ctx.globalAlpha = p.iframe > 0 && Math.sin(G.time * 40) > 0 ? 0.4 : 1;
-    const heroDir = p.dir === 'up' ? 'up' : (p.dir === 'left' || p.dir === 'right' ? 'side' : 'down');
-    const heroFrame = p.moving ? Math.floor(p.walkPhase / 0.12) % 4 : 0;
-    const heroImg = getHeroSprite(heroDir, heroFrame, p.attackAnim > 0);
-    const heroOX = (heroImg.width - 16) / 2, heroOY = heroImg.height - 16;
-    const heroDX = Math.round(p.x - cam.x - heroOX), heroDY = Math.round(p.y - cam.y - heroOY);
-    if (p.dir === 'left') {
-      ctx.save();
-      ctx.translate(heroDX + heroImg.width, heroDY);
-      ctx.scale(-1, 1);
-      ctx.drawImage(heroImg, 0, 0);
-      ctx.restore();
-    } else {
-      ctx.drawImage(heroImg, heroDX, heroDY);
-    }
-    ctx.globalAlpha = 1;
     if (p.attackAnim > 0) {
       const ang = Math.atan2(p.fy, p.fx);
       ctx.strokeStyle = 'rgba(201,194,214,0.8)';

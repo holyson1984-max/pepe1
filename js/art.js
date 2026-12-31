@@ -174,6 +174,8 @@ window.PEPEL_ART = (() => {
     px(g, 12, 60, 72, 4, '#5d3a1a');
     px(g, 12, 34, 3, 30, '#5d3a1a');
     px(g, 81, 34, 3, 30, '#5d3a1a');
+    px(g, 76, 34, 8, 30, 'rgba(0,0,0,0.16)');
+    px(g, 82, 34, 2, 30, 'rgba(0,0,0,0.20)');
     for (let y = 0; y < 36; y++) {
       const half = 5 + y * 1.15;
       const x0 = Math.round(48 - half), x1 = Math.round(48 + half);
@@ -228,6 +230,7 @@ window.PEPEL_ART = (() => {
     }
     px(g, 8, 30, 80, 3, '#5d3a1a');
     px(g, 8, 60, 80, 4, '#4e342e');
+    px(g, 76, 30, 12, 34, 'rgba(0,0,0,0.16)');
     for (let y = 0; y < 32; y++) {
       const half = 7 + y * 1.35;
       const x0 = Math.round(48 - half), x1 = Math.round(48 + half);
@@ -382,6 +385,7 @@ window.PEPEL_ART = (() => {
     }
     px(g, 6, 24, 36, 3, '#5d3a1a');
     px(g, 6, 47, 36, 3, '#5d3a1a');
+    px(g, 36, 24, 6, 26, 'rgba(0,0,0,0.16)');
     for (let y = 2; y < 26; y++) {
       const half = 4 + (y - 2) * 1.05;
       const x0 = Math.round(24 - half), x1 = Math.round(24 + half);
