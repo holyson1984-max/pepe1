@@ -523,15 +523,78 @@
     px(26, 24, 5, 2, '#8a6a3a');
     return c;
   }
+  function makeSlime() {
+    const c = document.createElement('canvas');
+    c.width = 24; c.height = 24;
+    const g = c.getContext('2d');
+    const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+    for (let y = 8; y < 22; y++) {
+      const t = (y - 8) / 14;
+      const half = Math.round(4 + Math.sin(t * Math.PI) * 6);
+      const x0 = 12 - half, x1 = 12 + half;
+      px(x0, y, x1 - x0, 1, '#4caf50');
+      px(x0, y, 2, 1, '#81c784');
+      px(x1 - 2, y, 2, 1, '#2e7d32');
+    }
+    px(9, 12, 2, 2, '#14121c');
+    px(14, 12, 2, 2, '#14121c');
+    px(9, 12, 1, 1, '#ffffff');
+    px(14, 12, 1, 1, '#ffffff');
+    px(11, 16, 3, 1, '#2e7d32');
+    px(8, 9, 3, 2, '#a5d6a7');
+    return c;
+  }
   const enemyCache = {};
   function getEnemySprite(e) {
     const key = e.def.key;
     if (!enemyCache[key]) {
       if (key === 'wretch') enemyCache[key] = makeWretch();
       else if (key === 'hound') enemyCache[key] = makeHound();
+      else if (key === 'slime') enemyCache[key] = makeSlime();
       else enemyCache[key] = makeWarden();
     }
     return enemyCache[key];
+  }
+  const npcCache = {};
+  function getNPCSprite(variant) {
+    if (npcCache[variant]) return npcCache[variant];
+    const c = document.createElement('canvas');
+    c.width = 24; c.height = 24;
+    const g = c.getContext('2d');
+    const px = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+    const hair = variant === 1 ? '#e0653a' : '#4caf50';
+    const hairDark = variant === 1 ? '#a33b3b' : '#2e7d32';
+    const shirt = variant === 1 ? '#4caf50' : '#2196f3';
+    const shirtLight = variant === 1 ? '#81c784' : '#64b5f6';
+    const shirtDark = variant === 1 ? '#2e7d32' : '#1565c0';
+    px(8, 19, 4, 5, '#35322c');
+    px(13, 19, 4, 5, '#35322c');
+    px(7, 23, 5, 1, '#14121c');
+    px(13, 23, 5, 1, '#14121c');
+    for (let y = 10; y < 20; y++) {
+      const half = 4 + Math.round((y - 10) / 10 * 2);
+      const x0 = 12 - half, x1 = 12 + half;
+      px(x0, y, x1 - x0, 1, shirt);
+      px(x0, y, 2, 1, shirtLight);
+      px(x1 - 2, y, 2, 1, shirtDark);
+    }
+    px(5, 12, 3, 7, shirt);
+    px(16, 12, 3, 7, shirt);
+    px(5, 12, 1, 7, shirtLight);
+    px(18, 12, 1, 7, shirtDark);
+    px(5, 18, 3, 2, '#c9a27e');
+    px(16, 18, 3, 2, '#c9a27e');
+    px(7, 17, 10, 2, '#5a4632');
+    px(8, 3, 8, 7, hair);
+    px(9, 2, 6, 2, hair);
+    px(9, 5, 6, 4, '#c9a27e');
+    px(9, 5, 6, 1, '#e0bd97');
+    px(10, 6, 1, 1, '#14121c');
+    px(13, 6, 1, 1, '#14121c');
+    px(8, 3, 2, 7, hairDark);
+    px(9, 2, 6, 1, hairDark);
+    npcCache[variant] = c;
+    return c;
   }
   const propCache = {};
   function preparePropArt() {
@@ -581,6 +644,36 @@
     p4(5, 7, 3, 2, '#3e2723');
     p4(10, 7, 2, 2, '#3e2723');
     propCache.woodpile = c4;
+    const c5 = document.createElement('canvas');
+    c5.width = 16; c5.height = 16;
+    const g5 = c5.getContext('2d');
+    const p5 = (x, y, w, h, color) => { g5.fillStyle = color; g5.fillRect(x, y, w, h); };
+    p5(3, 1, 10, 2, '#5d3a1a');
+    p5(4, 3, 8, 10, '#a33b3b');
+    p5(4, 3, 2, 10, '#c0504d');
+    p5(10, 3, 2, 10, '#7e2d2d');
+    p5(6, 13, 4, 2, '#a33b3b');
+    p5(7, 6, 2, 4, '#e8c95a');
+    propCache.banner = c5;
+    const c6 = document.createElement('canvas');
+    c6.width = 16; c6.height = 16;
+    const g6 = c6.getContext('2d');
+    const p6 = (x, y, w, h, color) => { g6.fillStyle = color; g6.fillRect(x, y, w, h); };
+    p6(0, 0, 16, 16, '#7e2d2d');
+    p6(1, 0, 14, 16, '#a33b3b');
+    p6(3, 0, 1, 16, '#e8c95a');
+    p6(12, 0, 1, 16, '#e8c95a');
+    p6(7, 0, 2, 16, '#c0504d');
+    propCache.carpet = c6;
+    const c7 = document.createElement('canvas');
+    c7.width = 16; c7.height = 16;
+    const g7 = c7.getContext('2d');
+    const p7 = (x, y, w, h, color) => { g7.fillStyle = color; g7.fillRect(x, y, w, h); };
+    for (let y = 1; y < 15; y += 4) {
+      p7(7, y, 2, 3, '#8f8a9d');
+      p7(7, y + 1, 2, 1, '#55555e');
+    }
+    propCache.chain = c7;
   }
   function prepareBuildings() {
     buildingCache.house = makeHouse(1);
@@ -1710,8 +1803,10 @@
         continue;
       }
       if (pr.type === 'npc') {
+        const img = getNPCSprite(pr.variant === 1 ? 1 : 0);
+        const nox = (img.width - 16) / 2, noy = img.height - 16;
         const bob = Math.round(Math.sin(G.time * 2 + pr.x));
-        drawSprite(pr.variant === 1 ? 'npcB' : 'npcA', pr.x * TILE - cam.x, pr.y * TILE - cam.y + bob);
+        ctx.drawImage(img, Math.round(pr.x * TILE - cam.x - nox), Math.round(pr.y * TILE - cam.y - noy + bob));
         continue;
       }
       let name = pr.type;

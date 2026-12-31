@@ -640,6 +640,7 @@ window.PEPEL_DATA = (() => {
     '1': { key: 'wretch', name: 'Тлень', hp: 14, atk: 4, def: 0, souls: 10, speed: 26, chase: 5, range: 16, windup: 0.5, cd: 1.6, sprite: 'wretch' },
     '2': { key: 'hound', name: 'Пёс пепла', hp: 10, atk: 5, def: 1, souls: 15, speed: 46, chase: 6, range: 14, windup: 0.3, cd: 1.1, sprite: 'hound' },
     '3': { key: 'warden', name: 'Страж Пепла', hp: 60, atk: 8, def: 3, souls: 80, speed: 24, chase: 5, range: 20, windup: 0.6, cd: 1.8, sprite: 'warden', boss: true },
+    '4': { key: 'slime', name: 'Слизень', hp: 8, atk: 3, def: 0, souls: 6, speed: 20, chase: 4, range: 14, windup: 0.6, cd: 1.8, sprite: 'slime' },
   };
 
   const RARITIES = {
@@ -670,6 +671,8 @@ window.PEPEL_DATA = (() => {
     { x: 3, y: 12, code: '1' },
     { x: 22, y: 10, code: '1' },
     { x: 36, y: 18, code: '2' },
+    { x: 8, y: 16, code: '4' },
+    { x: 14, y: 19, code: '4' },
   ];
 
   const PROPS = [
@@ -734,6 +737,18 @@ window.PEPEL_DATA = (() => {
     { type: 'campfire', x: 6, y: 16 },
     { type: 'haystack', x: 29, y: 26 },
     { type: 'woodpile', x: 25, y: 27 },
+    { type: 'banner', x: 18, y: 1 },
+    { type: 'banner', x: 22, y: 1 },
+    { type: 'banner', x: 15, y: 4 },
+    { type: 'banner', x: 25, y: 4 },
+    { type: 'chain', x: 20, y: 1 },
+    { type: 'carpet', x: 20, y: 3 },
+    { type: 'carpet', x: 20, y: 4 },
+    { type: 'carpet', x: 20, y: 5 },
+    { type: 'grave', x: 9, y: 13 },
+    { type: 'bones', x: 7, y: 14 },
+    { type: 'npc', x: 29, y: 24, text: 'Амбар полон зерна. Осторожнее с огнём.' },
+    { type: 'npc', x: 38, y: 22, variant: 1, text: 'Башня стережёт восточный берег.' },
   ];
 
   return {
